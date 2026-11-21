@@ -7,12 +7,46 @@
 开发者特殊权限），`dlopen` + `JNI_CreateJavaVM` + 完整测试负载全部通过。
 
 ```
-serial  OK=58 FAIL=0  VM 启动 105 ms   main 入口 261 ms
-g1      OK=58 FAIL=0  VM 启动 102 ms   main 入口 256 ms
-zgc     OK=58 FAIL=0  VM 启动 141 ms   main 入口 304 ms
-agent   OK=58 FAIL=0  VM 启动 270 ms   main 入口 311 ms   (-javaagent / Instrumentation)
-aot     OK=58 FAIL=0  VM 启动  75 ms   main 入口  88 ms   (AOT cache 回放，java.vm.info="mixed mode, aot production")
+serial  OK=58 FAIL=0  VM 启动 100–107 ms   main 入口 251–265 ms
+g1      OK=58 FAIL=0  VM 启动 102 ms       main 入口 256 ms
+zgc     OK=58 FAIL=0  VM 启动 141 ms       main 入口 304 ms
+agent   OK=58 FAIL=0  VM 启动 270 ms       main 入口 311 ms   (-javaagent / Instrumentation)
+aot     OK=58 FAIL=0  VM 启动 74–106 ms    main 入口  80–111 ms (回放；java.vm.info="mixed mode, aot production")
 ```
+
+## AOT 实测（这一版的重点）
+
+JDK 28 的 AOT 是**三段式**，而且两段都需要独立进程（一个进程只能建一个 VM；
+`AOTMode=create` 完成时会主动结束进程）。Demo 里用一个 app 启动把它们串起来：
+
+```
+主进程 (MainActivity)
+  ├─ 1/3 record   → :aotrecord 进程   -XX:AOTCacheOutput=…   写 app.aot.config（27.8 MB，15.6 s）
+  ├─ 2/3 create   → :aotcreate 进程   -XX:AOTMode=create      写 app.aot（29–32 MB，4.0 s，进程自行退出）
+  └─ 3/3 replay   → 主进程            -XX:AOTCache=…          正常跑测试
+```
+
+实测（3 次重复）：
+
+| | VM 创建 | main 入口 | java.vm.info |
+|---|---|---|---|
+| 基线（serial，无 AOT） | 100 / 104 / 107 ms | 251 / 265 / 263 ms | `mixed mode` |
+| AOT 回放 | 80 / 74 / 106 ms | **85 / 80 / 111 ms** | `mixed mode, aot production` |
+
+- **到 main 的时间从 ~260 ms 降到 ~90 ms（约 2.8×）**。VM 创建本身没快多少
+  （映射缓存也有成本），收益在类加载/链接阶段。
+- 缓存确实在用：`-Xlog:class+load` 显示回放时 **3052 个类来自 `shared objects file`**，
+  而基线是 0（其中 2735 个从 `jrt:/java.base` 现场解析定义）；`-Xlog:aot` 里有
+  `Opened AOT cache` / `Using AOT-linked classes: true`。
+- **失效是优雅的**：把 `test.jar` 改 1 字节后再回放，JVM 打印
+  `shared class paths mismatch` / `Unable to map shared spaces`，但**照常启动**，
+  58 项检查全过，`java.vm.info` 退回 `mixed mode`，耗时回到基线（300 ms）。
+  这正是启动器需要的失败模式（mod 换了不该崩）。
+- 缓存按 classpath 的**大小+时间戳**校验，所以启动器不能在两次启动之间重写没变的 jar
+  （demo 里改成"大小变了才复制"）。
+
+证据在 `results/aot/`：`replay-*.txt`、`baseline-*.txt`、`classload-{aot,baseline}.log`、
+`invalidated-{aot.log,result.txt}`。
 
 ## 它做了什么
 
@@ -114,15 +148,16 @@ app/src/.../Native.java       JNI 声明
 app/jni/jvmtest.c             dlopen 顺序、CreateJavaVM、调用 main、stderr 捕获
 app/test/TestMain.java        58 项检查（跑在 JRE 里）
 app/test/Agent.java           最小 java agent（验证 -javaagent）
+app/src/.../AotActivity.java  AOT 两阶段助手（record / create 各自独立进程）
 build.sh / prepare-jre.sh     手工打包（无 Gradle）
 results/                      5 种模式的实测报告与 GC/AOT 日志
 ```
 
 ## 还没做的
 
-- **AOT create 的独立进程**在 demo 里是靠"手动多点两次"完成的，正式实现要走
-  `android:process=":aot"`（或 NativeActivity 的等价拆分）。
 - **多 ABI**：只做 arm64-v8a（模拟器不在范围内）。
+- AOT 的 record/create 目前是 Activity（`:aotrecord` / `:aotcreate`）；
+  正式实现里换成 `NativeActivity`/service 或 Rust 侧起独立进程即可，机制一样。
 
 ## 范围
 

@@ -109,6 +109,13 @@ static void *run_vm(void *opaque) {
     out("[native] JNI_CreateJavaVM=%p JNI_GetDefaultJavaVMInitArgs=%p\n",
         (void *) create, (void *) defaults);
 
+    /* Mode names may carry a "+cl" suffix (class+load logging) for diagnostics. */
+    char mode[32];
+    snprintf(mode, sizeof(mode), "%s", a->gc ? a->gc : "serial");
+    char *plus = strchr(mode, '+');
+    if (plus) *plus = '\0';
+    const int classlog = a->gc && strstr(a->gc, "+cl") != NULL;
+
     /* ---- 2. VM options --------------------------------------------------- */
     static char opt[16][1024];
     JavaVMOption opts[16];
@@ -136,16 +143,19 @@ static void *run_vm(void *opaque) {
     ADD_OPT("-XX:+PerfDisableSharedMem");
     ADD_OPT("-XX:ErrorFile=%s", a->error_file);
     ADD_OPT("-Xlog:gc:file=%s", a->gc_log);
+    if (classlog) {
+        ADD_OPT("-Xlog:class+load=info:file=%s/classload.log", a->tmp);
+    }
     if (a->agent_jar && a->agent_jar[0]) {
         ADD_OPT("-javaagent:%s", a->agent_jar);
     }
-    if (a->gc && strcmp(a->gc, "aotout") == 0) {
+    if (a->gc && strcmp(mode, "aotout") == 0) {
         char cache[1024];
         snprintf(cache, sizeof(cache), "%s/app.aot", a->tmp);
         ADD_OPT("-XX:AOTCacheOutput=%s", cache);
         ADD_OPT("-XX:+UseSerialGC");
         ADD_OPT("-Xlog:aot=info:file=%s/aot.log", a->tmp);
-    } else if (a->gc && strcmp(a->gc, "aotcreate") == 0) {
+    } else if (a->gc && strcmp(mode, "aotcreate") == 0) {
         char cache[1024], conf[1024];
         snprintf(cache, sizeof(cache), "%s/app.aot", a->tmp);
         snprintf(conf, sizeof(conf), "%s/app.aot.config", a->tmp);
@@ -154,18 +164,18 @@ static void *run_vm(void *opaque) {
         ADD_OPT("-XX:AOTCache=%s", cache);
         ADD_OPT("-XX:+UseSerialGC");
         ADD_OPT("-Xlog:aot=info:file=%s/aot.log", a->tmp);
-    } else if (a->gc && strcmp(a->gc, "aotin") == 0) {
+    } else if (a->gc && strcmp(mode, "aotin") == 0) {
         char cache[1024];
         snprintf(cache, sizeof(cache), "%s/app.aot", a->tmp);
         ADD_OPT("-XX:AOTCache=%s", cache);
         ADD_OPT("-XX:+UseSerialGC");
         ADD_OPT("-Xlog:aot=info:file=%s/aot.log", a->tmp);
-    } else if (a->gc && strcmp(a->gc, "zgc") == 0) {
+    } else if (a->gc && strcmp(mode, "zgc") == 0) {
         ADD_OPT("-XX:+UseZGC");
         /* HotSpot's NUMA hooks call set_mempolicy(2), which Android's seccomp
          * filter kills with SIGSYS; ZGC triggers that path. */
         ADD_OPT("-XX:-UseNUMA");
-    } else if (a->gc && strcmp(a->gc, "g1") == 0) {
+    } else if (a->gc && strcmp(mode, "g1") == 0) {
         ADD_OPT("-XX:+UseG1GC");
     } else {
         ADD_OPT("-XX:+UseSerialGC");
@@ -228,8 +238,8 @@ static void *run_vm(void *opaque) {
 
     /* The AOT cache is written when the VM shuts down, so training runs have to
      * leave through DestroyJavaVM instead of just leaking the VM. */
-    if (a->gc && (strcmp(a->gc, "aotout") == 0 || strcmp(a->gc, "aotcreate") == 0
-                  || strcmp(a->gc, "aotin") == 0)) {
+    if (a->gc && (strcmp(mode, "aotout") == 0 || strcmp(mode, "aotcreate") == 0
+                  || strcmp(mode, "aotin") == 0)) {
         jint drc = (*vm)->DestroyJavaVM(vm);
         out("[native] DestroyJavaVM -> %d\n", drc);
     }

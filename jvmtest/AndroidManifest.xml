@@ -23,5 +23,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- AOT record / create helpers: each needs its own process because a
+             JVM can only be created once per process, and the create phase
+             exits its process on purpose. -->
+        <activity
+            android:name=".AotRecordActivity"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:process=":aotrecord" />
+        <activity
+            android:name=".AotCreateActivity"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:process=":aotcreate" />
     </application>
 </manifest>

@@ -12,7 +12,7 @@
 | 交叉编译 | ✅ `openjdk/jdk` master（JDK 28，classfile 72）用 NDK r28 编出 Android aarch64 的 JRE |
 | 真机运行 | ✅ ZTE 7552N / Android 13 (API 33) / arm64 / **无 root**，同进程创建 JVM |
 | Demo 测试 | ✅ **58 项检查 × 5 种模式，0 失败**（Serial / G1 / ZGC / -javaagent / AOT 回放） |
-| AOT cache | ✅ record → create → replay，到 `main` 从 261 ms 降到 **88 ms** |
+| AOT cache | ✅ record → create → replay 全自动（两个助手进程）；到 `main` **251–265 ms → 80–111 ms**（约 2.8×），3052 个类从缓存映射；缓存失效时优雅退回 |
 | 产物体积 | min 档：解包 **89 MB**（含 `libc++_shared.so`），压缩包 **18 MB**；APK 30 MB |
 
 ## 范围（已定）
@@ -96,8 +96,10 @@ adb shell run-as com.tessera.jvmtest cat files/result.txt
    被 seccomp 以 SIGSYS 杀掉。
 5. **JDK 28 的 AOT 是三段式**：`-XX:AOTCacheOutput=X` 只写 `X.config`；
    还要 `-XX:AOTMode=create -XX:AOTConfiguration=X.config -XX:AOTCache=X` 生成 `.aot`；
-   再 `-XX:AOTCache=X` 回放。**create 那一步会结束进程**，必须放在独立进程里；
-   缓存按 classpath 的大小+时间戳校验，别重写没变的 jar。
+   再 `-XX:AOTCache=X` 回放。**record 与 create 都要独占进程**（一进程一 VM，
+   且 create 结束时会退出进程），demo 用 `:aotrecord` / `:aotcreate` 两个进程串起来。
+   缓存按 classpath 的大小+时间戳校验，别重写没变的 jar；缓存失效时 JVM 只警告并
+   退回无 AOT 启动（58/58 仍通过）。
 6. **裁剪口径**：`--include-locales=en,zh` 把 `jdk.localedata` 从 30 MB 压到 2 MB；
    去掉 `jdk.compiler`+`ct.sym`、`jdk.hotspot.agent`、`jdk.jfr`、`jdk.jdwp.agent` 等。
    min 档 24 模块 / 89 MB；`java.desktop` 一旦不要，就省掉 35 MB 的模块体和 AWT 的全部风险。

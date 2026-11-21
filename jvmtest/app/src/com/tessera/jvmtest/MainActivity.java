@@ -41,6 +41,18 @@ public class MainActivity extends Activity {
         final String mode = fromIntent != null ? fromIntent : gc;
         prefs.edit().putString("gc", "serial").apply(); // the next launch is serial again
 
+        // Debug switch: `--ez touch true` appends one byte to test.jar so the AOT
+        // cache (which validates class-path size + mtime) is guaranteed stale.
+        if (getIntent() != null && getIntent().getBooleanExtra("touch", false)) {
+            File j = new File(getFilesDir(), "test.jar");
+            if (j.isFile()) {
+                try (java.io.FileOutputStream f = new java.io.FileOutputStream(j, true)) {
+                    f.write(0);
+                } catch (java.io.IOException ignored) {
+                }
+            }
+        }
+
         ScrollView scroll = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -104,15 +116,7 @@ public class MainActivity extends Activity {
             log("启动 VM（GC=" + gc + "）…");
 
             if ("aot".equals(gc)) {
-                // JDK 28 AOT is three steps: record (.config), create (.aot),
-                // replay. AOTCacheOutput alone only writes the configuration.
-                File conf = new File(tmp, "app.aot.config");
-                File cache = new File(tmp, "app.aot");
-                if (!conf.exists()) gc = "aotout";
-                else if (!cache.exists()) gc = "aotcreate";
-                else gc = "aotin";
-                log("AOT 阶段：" + gc + "（config=" + conf.length() + "B, cache="
-                        + cache.length() + "B）");
+                gc = ensureAot(tmp);
             }
             String agent = "";
             if ("agent".equals(gc)) {
@@ -177,6 +181,49 @@ public class MainActivity extends Activity {
                 }
             }
         }
+    }
+
+    /**
+     * JDK 28 AOT is three steps: record (.config), create (.aot), replay.
+     * Both helper steps run in their own manifest-declared process, because a
+     * JVM can only be created once per process and the create step exits its
+     * process on purpose. Returns the mode the main process should run with.
+     */
+    private String ensureAot(File tmp) throws InterruptedException {
+        File conf = new File(tmp, "app.aot.config");
+        File cache = new File(tmp, "app.aot");
+
+        if (!conf.exists()) {
+            log("AOT 1/3 record：在 :aotrecord 进程里训练（约 20 s）…");
+            long start = System.currentTimeMillis();
+            runAotPhase(AotRecordActivity.class, conf, 180000);
+            log("AOT record 完成，config=" + conf.length() + " B，用时 "
+                    + (System.currentTimeMillis() - start) + " ms");
+        }
+        if (conf.exists() && !cache.exists()) {
+            log("AOT 2/3 create：在 :aotcreate 进程里生成缓存（该进程会自行退出）…");
+            long start = System.currentTimeMillis();
+            runAotPhase(AotCreateActivity.class, cache, 180000);
+            log("AOT create 完成，cache=" + cache.length() + " B，用时 "
+                    + (System.currentTimeMillis() - start) + " ms");
+        }
+        boolean ok = conf.exists() && cache.exists();
+        log("AOT 3/3 replay：" + (ok ? "缓存就绪，本进程回放" : "缓存未生成，退回普通启动")
+                + "（config=" + conf.length() + " B, cache=" + cache.length() + " B）");
+        return ok ? "aotin" : "serial";
+    }
+
+    private void runAotPhase(Class<?> activity, File waitFor, long timeoutMs)
+            throws InterruptedException {
+        android.content.Intent intent = new android.content.Intent(this, activity);
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < deadline) {
+            if (waitFor.exists() && waitFor.length() > 0) return;
+            Thread.sleep(250);
+        }
+        log("等待 " + waitFor.getName() + " 超时（" + timeoutMs + " ms）");
     }
 
     private void copyAssetIfChanged(String asset, File dest) throws IOException {
