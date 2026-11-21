@@ -1,0 +1,4 @@
+[0.012s][info][gc] Using Serial
+[0.246s][info][gc] GC(0) Pause Full (Allocation Failure) 4M->2M(61M) 33.913ms
+[0.246s][info][gc] Failed to expand young-gen by 250544128 bytes
+[0.365s][info][gc] GC(1) Pause Full (System.gc()) 258M->2M(433M) 13.130ms
