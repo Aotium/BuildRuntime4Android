@@ -98,6 +98,20 @@ SDL_GL_SetAttribute(19, 2);   // PROFILE_MASK = CORE
 
 ），也就是说 **MobileGlues 恰好提供了 MC GL 后端要的那个东西**——包括 GL 4.6。
 
+## 3.1 一条边界：单件 MobileGlues 只覆盖 1.17+
+
+MobileGlues 的 `gl_stub.cpp` 有 2274 个空实现，固定管线（`glBegin`/`glEnd`/`glMatrixMode`/
+`glOrtho`/`glEnableClientState`/`glAlphaFunc`/`glFog*`…）全在里面，`GL_CONTEXT_PROFILE_MASK`
+恒为 core。实测请求 GL 2.1 无 profile 时仍返回 core 上下文：
+
+```
+context: major=2 minor=1 profile_mask=0x1 (core)
+GL_VERSION = 4.6.0 ... MobileGlues
+```
+
+所以要跑 ≤1.16 必须叠加固定管线兼容层（FCL 用 `libSimpleFPEWrapper.so`）。详见
+`RENDERER-MATRIX.md`。MC 26.x 不用管这件事——26.3 里已经没有任何固定管线调用。
+
 ## 4. 结论与影响
 
 | 路线 | 这台设备 | 原因 |
