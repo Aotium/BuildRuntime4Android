@@ -12,19 +12,30 @@ jre28-build/jdkout/
 jre28-build/dizout/
 jre28-build/dSYM-temp/
 jre28-build/*.log
-jre28-build/*.tar.xz
 
 # the upstream recipe clone we started from (FCL-Team/Android-OpenJDK-Build)
 jre25-build/
 
-# demo build outputs
+# demo build outputs — assets/ is generated wholesale by prepare-jre.sh/build.sh
 jvmtest/build/
-jvmtest/assets/jre.zip
-jvmtest/assets/test.jar
-jvmtest/assets/agent.jar
-jvmtest/*.apk
-jvmtest/*.idsig
-jvmtest/debug.keystore
+jvmtest/assets/
+
+# compiled probe helpers (built from the .c files next to them)
+probe/glprobe
+probe/mgprobe
+probe/zinkprobe
+
+# binaries and archives: only hashes belong in the repo, see releases/SHA256SUMS
+*.class
+*.dex
+*.jar
+*.apk
+*.aab
+*.idsig
+*.zip
+*.tar.*
+*.keystore
+*.jks
 
 # generic
 *.o

@@ -1,3 +1,4 @@
-eacb24570454c11afe862de8bd96816e86966df22cf9a8038398c5ec179b5068  jre28-build/jre28-arm64-20261121-min-nodesktop.tar.xz
-3c56b64d7eb1c280fe6134ddc0df08bff652ead1fed32152eb026c4a060d7743  jre28-build/jre28-arm64-20261121-release.tar.xz
-74f7f5a87adb23f6b5f4833529133f5c87546b65c2f60fd7b9073fed52c40387  jvmtest/JvmTest.apk
+# Binaries are not committed; hashes are. Verify before shipping:
+#   sha256sum -c releases/SHA256SUMS
+fa54cfce0a6505e243ae61ea052cc4963d729a9d80254c2a035be9ca8c60a53c  jre28-build/jre28-arm64-20261121-release.tar.xz
+42ab4354060e01fa5b120798c5513574d196d68e9e6e389076bab866899bbc74  jvmtest/JvmTest.apk
