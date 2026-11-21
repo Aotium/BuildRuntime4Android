@@ -14,6 +14,10 @@ agent   OK=58 FAIL=0  VM 启动 270 ms       main 入口 311 ms   (-javaagent / 
 aot     OK=58 FAIL=0  VM 启动 74–106 ms    main 入口  80–111 ms (回放；java.vm.info="mixed mode, aot production")
 ```
 
+> 下表是在早先的 `min` 档上测的。`min` 已删除（26.x 需要 `java.desktop`），换成
+> `safe` 后复测一次：58/58 通过，`java.desktop=true`、`java.awt.Panel` 存在，
+> `main` 入口 241 ms，JRE 装好 117 MB。原始输出见 `results/safe-profile.txt`。
+
 ## AOT 实测（这一版的重点）
 
 JDK 28 的 AOT 是**三段式**，而且两段都需要独立进程（一个进程只能建一个 VM；
@@ -50,7 +54,7 @@ JDK 28 的 AOT 是**三段式**，而且两段都需要独立进程（一个进�
 
 ## 它做了什么
 
-1. 首次启动把 `assets/jre.zip`（min 档，81 MB / 180 文件）解到 `files/jre`。
+1. 首次启动把 `assets/jre.zip`（**safe 档**，121 MB / 240 文件）解到 `files/jre`。
 2. 原生层把 JRE 的 `.so` 逐个 `dlopen`（绝对路径 + `RTLD_GLOBAL`），再 `dlopen
    lib/server/libjvm.so`，用 `dlsym` 拿 `JNI_CreateJavaVM`。
 3. **在一个新建的 pthread 上**创建 JVM（不能占用 ART 已经 attach 的主线程）。
@@ -61,9 +65,9 @@ JDK 28 的 AOT 是**三段式**，而且两段都需要独立进程（一个进�
 
 - **VM**：`java.version=28-internal`、`java.vm.info`、`os.arch=aarch64`、
   `java.home`、`sun.jnu.encoding=UTF-8`、`file.encoding=UTF-8`、8 核、512 MB 堆
-- **裁剪**：`java.desktop`/`jdk.compiler`/`jdk.jfr`/`jdk.hotspot.agent` 不存在，
-  `jdk.charsets`/`jdk.unsupported`/`java.instrument`/`jdk.zipfs`/`jdk.localedata` 存在，
-  `java.awt.Panel` → `ClassNotFoundException`（符合 min 档预期）
+- **裁剪**：`jdk.compiler`/`jdk.jfr`/`jdk.hotspot.agent` 不存在，
+  `java.desktop`/`jdk.charsets`/`jdk.unsupported`/`java.instrument`/`jdk.zipfs`/`jdk.localedata` 存在，
+  `java.awt.Panel` → 存在（safe 档；26.x 的 `javax.sound.sampled.AudioFormat` 需要它）
 - **字符集/IO**：GBK、GB18030 中文往返、`Files.createTempFile`（落在
   `-XX:AltTempDir`）、mkdir/rename/delete、`BasicFileAttributes`
 - **类加载/JIT**：lambda、MethodHandle、自己模块内反射（`java.lang` 内部反射按设计被拒）、
@@ -124,7 +128,7 @@ JDK 28 的 AOT 是**三段式**，而且两段都需要独立进程（一个进�
 
 ```sh
 cd jvmtest
-./prepare-jre.sh                 # 从 jre28-build 的 min tar.xz 生成 assets/jre.zip
+./prepare-jre.sh                 # 从 jre28-build 的 safe tar.xz 生成 assets/jre.zip
 ./build.sh                       # aapt2 + javac + d8 + zip + zipalign + apksigner
 adb install -r JvmTest.apk
 
@@ -161,6 +165,8 @@ results/                      5 种模式的实测报告与 GC/AOT 日志
 
 ## 范围
 
-Tessera 的手机版只要求现代版本（1.13+ / LWJGL 3），1.0–1.5.2 的 applet/AWT 路径不在范围内。
-因此 `safe` 档（带 `java.desktop`）不再需要，min 档就是目标产物：
-不需要 Caciocavallo、不需要假 `libawt_xawt.so`、`tessera.legacy` 那套 AWT 依赖也不用带。
+Tessera 的手机版只要求现代版本（26.x，原生 Vulkan / SDL3），1.0–1.5.2 的 applet 路径不在
+范围内。**JRE 只有 `full` 和 `safe` 两档，默认 `safe`**——26.x 引用
+`javax.sound.sampled.AudioFormat`（在 `java.desktop` 里），所以 `java.desktop` 不能省，
+原先的 `min` 档已删除。AWT 的 *窗口* 仍然不需要，所以不用 Caciocavallo、
+不用假 `libawt_xawt.so`、不用 `tessera.legacy` 那套依赖。

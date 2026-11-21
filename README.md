@@ -13,13 +13,17 @@
 | 真机运行 | ✅ ZTE 7552N / Android 13 (API 33) / arm64 / **无 root**，同进程创建 JVM |
 | Demo 测试 | ✅ **58 项检查 × 5 种模式，0 失败**（Serial / G1 / ZGC / -javaagent / AOT 回放） |
 | AOT cache | ✅ record → create → replay 全自动（两个助手进程）；到 `main` **251–265 ms → 80–111 ms**（约 2.8×），3052 个类从缓存映射；缓存失效时优雅退回 |
-| 产物体积 | min 档：解包 **89 MB**（含 `libc++_shared.so`），压缩包 **18 MB**；APK 30 MB |
+| 产物体积 | **safe 档**：解包 117 MB（含 `libc++_shared.so`），压缩包 24 MB；Demo APK 40 MB |
+| 设备能力探测 | ⚠️ 测试机是 Mali-G57：MC 26.x 的 Vulkan 必需集缺 3 项、Zink 又缺 base features → 见 `docs/DEVICE-PROBE.md` |
 
 ## 范围（已定）
 
-- **只要现代版本**：Minecraft 1.13+（LWJGL 3）。1.0–1.5.2 的 applet/AWT 路径**不在范围内**，
-  所以 JRE 默认走 **min 档（不含 `java.desktop`）**；`safe`/`full` 档作为脚本选项保留，
-  但不再为 AWT 做兼容（不需要 Caciocavallo、不需要假 `libawt_xawt.so`）。
+- **只要现代版本**：Minecraft 26.x（原生 Vulkan 后端 / SDL3 窗口）。1.0–1.5.2 的
+  applet/AWT 路径**不在范围内**。
+- JRE 只有 **`full` 和 `safe`** 两个档位（`min` 已删除）。原因是 26.x 客户端
+  `client/sounds/*`、`blaze3d/audio/*` 引用 `javax.sound.sampled.AudioFormat`，它在
+  `java.desktop` 里，而平台模块的包不能被 classpath stub 顶替 —— 所以
+  **`java.desktop` 是硬依赖**，`safe` 就是目标产物。
 - **只做 arm64-v8a**。不做 x86_64、不做模拟器。
 - `minSdk 28`（Android 9）。这是硬下限：JDK 28 的 `ProcessImpl` 无条件编
   `posix_spawn`，而 bionic 的 `posix_spawn` 家族从 **API 28** 才有。
@@ -31,6 +35,9 @@ docs/BUILD-LOG.md          # 构建记录：补丁 rebase、13 个 hunk 的处�
 LICENSE                    # GPL-3.0-or-later
 releases/SHA256SUMS        # 构建产物的哈希（二进制不入库）
 
+probe/                     # 设备图形能力探测（vkcheck.py / glprobe.c）
+docs/DEVICE-PROBE.md       # 一台 Mali-G57 的实测：MC 26.x 两条路都不通
+
 jre28-build/               # 构建配方 + 本地工作区（工作区内容被 .gitignore 忽略）
   set_devkit_path.sh       # NDK/API/boot JDK 布局，API=28
   clone_jdk.sh             # openjdk/jdk master
@@ -38,7 +45,7 @@ jre28-build/               # 构建配方 + 本地工作区（工作区内容被
   get_libs.sh              # freetype 2.10.0 + cups 2.2.4（只要头）
   build_libs.sh            # freetype（--without-bzip2/brotli）
   build_jdk.sh             # configure + make images
-  remove_jdk_debug_info.sh # jlink → jreout，PROFILE=full|safe|min
+  remove_jdk_debug_info.sh # jlink → jreout，PROFILE=full|safe
   tar_jdk.sh               # termux-elf-cleaner + strip + tar.xz
   repack_jre.sh            # universal + 每 ABI 拆包（FCL 的分发形态）
   patches/jdk28_android.diff   # 合并后的完整补丁（2097 行 / 46 文件）
@@ -52,7 +59,7 @@ jvmtest/                   # 测试 Demo（无 Gradle，手工 aapt2/d8/apksigne
   app/test/TestMain.java   #   58 项检查（跑在 JRE 里）
   app/test/Agent.java      #   最小 -javaagent
   app/src/...              #   Activity：解包 JRE、选模式、显示报告
-  prepare-jre.sh           #   把 min 档 JRE 变成 assets/jre.zip
+  prepare-jre.sh           #   把 safe 档 JRE 变成 assets/jre.zip
   build.sh                 #   APK 打包
   REPORT.md                #   Demo 实测报告（4 个踩到的坑都在这里）
   results/                 #   5 种模式的原始输出 + GC/AOT 日志 + 截图
@@ -102,7 +109,9 @@ adb shell run-as com.tessera.jvmtest cat files/result.txt
    退回无 AOT 启动（58/58 仍通过）。
 6. **裁剪口径**：`--include-locales=en,zh` 把 `jdk.localedata` 从 30 MB 压到 2 MB；
    去掉 `jdk.compiler`+`ct.sym`、`jdk.hotspot.agent`、`jdk.jfr`、`jdk.jdwp.agent` 等。
-   min 档 24 模块 / 89 MB；`java.desktop` 一旦不要，就省掉 35 MB 的模块体和 AWT 的全部风险。
+   `safe` 32 模块 / 117 MB（装好）/ 24 MB（下载）；`full` 是 FCL 的原始清单。
+7. **图形不是 JVM 问题**：MC 26.x 要 Vulkan 1.2 + 5 个扩展 + 9 个 feature，而 Android
+   一般只给 GLES。Mali-G57 实测两条后端都不满足（`docs/DEVICE-PROBE.md`）。
 
 ## 上游与许可
 

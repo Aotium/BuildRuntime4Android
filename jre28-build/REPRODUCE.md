@@ -32,7 +32,7 @@ cd openjdk && git apply ../patches/jdk28_android.diff && cd ..
 export TARGET=aarch64-linux-android TARGET_JDK=aarch64 NDK_PREBUILT_ARCH=aarch64
 bash build_libs.sh              # freetype
 bash build_jdk.sh               # configure + make images
-PROFILE=safe bash remove_jdk_debug_info.sh   # jlink → jreout（full|safe|min）
+PROFILE=safe bash remove_jdk_debug_info.sh   # jlink → jreout（full|safe）
 bash tar_jdk.sh                 # elf-cleaner + strip + jre28-arm64-*.tar.xz
 
 # 单个 ABI 的产物，另需拼 universal：参考 repack_jre.sh
@@ -43,7 +43,7 @@ bash tar_jdk.sh                 # elf-cleaner + strip + jre28-arm64-*.tar.xz
 - `set_devkit_path.sh`：`API=21` → `API=28`（bionic 的 posix_spawn 家族自 API 28 起）
 - `build_jdk.sh`：boot JDK 27、`jobs=$(nproc)`、补丁改为已提交状态（不再 `git reset --hard`）
 - `build_libs.sh`：freetype 加 `--without-bzip2 --without-brotli`（避免拉 bzlib 头）
-- `remove_jdk_debug_info.sh`：`PROFILE=full|safe|min`（默认 safe）——
+- `remove_jdk_debug_info.sh`：`PROFILE=full|safe`（默认 safe）——
   `jdk.jsobject` 在 28 已移除，`jdk.internal.vm.ci` 在本次 feature 集里没有；
   `--include-locales=en,zh` 把 localedata 从 30 MB 压到 2 MB；
   不用 `--strip-native-debug-symbols`（jlink 需要 exec，host 上 posix_spawn 失败），改由 `tar_jdk.sh` strip

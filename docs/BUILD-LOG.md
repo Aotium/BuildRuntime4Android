@@ -170,13 +170,17 @@ bionic 的接口不一致。**冲突和编译期 bug 已经修完；剩下的都
 
 ## 9. 裁剪：现在有档位了
 
-`remove_jdk_debug_info.sh` 改成 `PROFILE=full|safe|min`，默认 **safe**：
+`remove_jdk_debug_info.sh` 改成 `PROFILE=full|safe`，默认 **safe**：
 
 | PROFILE | 模块 | 装好 | xz | `lib/modules` | 说明 |
 |---|---|---|---|---|---|
 | full （原 FCL 风格） | 48 | 143 MB | 30 MB | 114 MB | 含 jdk.compiler/ct.sym/jfr/hotspot.agent/jdwp |
 | **safe（当前默认）** | **32** | **107 MB** | **24 MB** | **80 MB** | 保留 java.desktop，去掉开发/调试工具，locale 只留 en+zh |
-| min | 24 | 81 MB | 18 MB | 57 MB | 再去掉 java.desktop（等于放弃 AWT） |
+
+> 原来的 `min` 档（无 `java.desktop`，24 模块 / 81 MB）已删除：MC 26.x 的
+> `client/sounds/*` 与 `blaze3d/audio/*` 引用 `javax.sound.sampled.AudioFormat`，
+> 它在 `java.desktop` 里，而平台模块的包不能被 classpath stub 顶替。
+> 真机上 `safe` 档实测 58/58 检查通过、`java.desktop=true`。
 
 裁剪明细（实测，safe 档）：
 
@@ -189,14 +193,13 @@ bionic 的接口不一致。**冲突和编译期 bug 已经修完；剩下的都
   `java.instrument`（legacy/fastmenu/AOT 三个 agent）、`jdk.zipfs`、`jdk.crypto.ec`
 
 `java.desktop` 的 35 MB 是 jlink 的极限：Swing/ImageIO/Beans 与 AWT 在同一个模块里，
-要再省只能改 JDK 的模块构建。**所以想再小 30 MB，唯一办法是去掉
-`tessera.legacy.Applet extends java.awt.Panel` / `Main` 里的 `Frame`，然后走 min 档。**
+要再省只能改 JDK 的模块构建（例如保留 `javax.sound` 而删掉 swing/imageio）。
+26.x 客户端引用 `javax.sound.sampled.AudioFormat`，所以 `java.desktop` 必须留。
 
 产物：
 
 ```
-jre28-arm64-20261121-release.tar.xz          24 MB  (safe, 32 modules, 107 MB)
-jre28-arm64-20261121-min-nodesktop.tar.xz    18 MB  (min,  24 modules,  81 MB)
+jre28-arm64-20261121-release.tar.xz    24 MB  (safe, 32 modules, ~107 MB)
 ```
 
 

@@ -15,7 +15,11 @@ cp -r $targetpath/images/jdk jdkout
 # ---- what goes into the runtime image ---------------------------------------
 # PROFILE=full  : the old FCL-style list (everything a JRE-ish image could want)
 # PROFILE=safe  : Minecraft-complete, dev/debug tooling removed (default)
-# PROFILE=min   : the above without java.desktop (no AWT at all)
+#
+# There used to be a "min" profile without java.desktop. It is gone: the 26.x
+# client imports javax.sound.sampled.AudioFormat in client/sounds and
+# blaze3d/audio, and javax.sound lives in java.desktop. A classpath stub cannot
+# replace it (platform module packages win), so java.desktop is mandatory.
 PROFILE=${PROFILE:-safe}
 
 FULL_MODULES="java.base java.compiler java.datatransfer java.desktop java.instrument java.logging java.management java.management.rmi java.naming java.net.http java.prefs java.rmi java.scripting java.se java.security.jgss java.security.sasl java.sql java.sql.rowset java.transaction.xa java.xml java.xml.crypto jdk.accessibility jdk.charsets jdk.crypto.cryptoki jdk.crypto.ec jdk.dynalink jdk.editpad jdk.httpserver jdk.jdwp.agent jdk.jfr jdk.localedata jdk.management jdk.management.agent jdk.management.jfr jdk.naming.dns jdk.naming.rmi jdk.net jdk.nio.mapmode jdk.sctp jdk.security.auth jdk.security.jgss jdk.unsupported jdk.xml.dom jdk.zipfs jdk.hotspot.agent jdk.incubator.vector"
@@ -26,13 +30,11 @@ FULL_MODULES="java.base java.compiler java.datatransfer java.desktop java.instru
 # are not used by a launcher at runtime.
 SAFE_MODULES="java.base java.datatransfer java.desktop java.instrument java.logging java.management java.naming java.net.http java.prefs java.rmi java.scripting java.security.jgss java.security.sasl java.sql java.sql.rowset java.transaction.xa java.xml java.xml.crypto jdk.charsets jdk.crypto.cryptoki jdk.crypto.ec jdk.localedata jdk.management jdk.naming.dns jdk.naming.rmi jdk.net jdk.nio.mapmode jdk.security.auth jdk.security.jgss jdk.unsupported jdk.xml.dom jdk.zipfs jdk.incubator.vector"
 
-MIN_MODULES="java.base java.instrument java.logging java.management java.naming java.net.http java.scripting java.security.jgss java.security.sasl java.xml java.xml.crypto jdk.charsets jdk.crypto.ec jdk.crypto.cryptoki jdk.localedata jdk.management jdk.naming.dns jdk.net jdk.nio.mapmode jdk.security.auth jdk.security.jgss jdk.unsupported jdk.xml.dom jdk.zipfs jdk.incubator.vector"
 
 case "$PROFILE" in
   full) MODULE_LIST="$FULL_MODULES" ;;
   safe) MODULE_LIST="$SAFE_MODULES" ;;
-  min)  MODULE_LIST="$MIN_MODULES" ;;
-  *) echo "unknown PROFILE=$PROFILE (full|safe|min)"; exit 2 ;;
+  *) echo "unknown PROFILE=$PROFILE (full|safe)"; exit 2 ;;
 esac
 ADD_MODULES=$(echo "$MODULE_LIST" | tr ' ' ',')
 

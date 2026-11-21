@@ -1,11 +1,11 @@
 #!/bin/bash
-# Unpack the min-profile JRE and turn it into assets/jre.zip (the app unzips it
+# Unpack the safe-profile JRE and turn it into assets/jre.zip (the app unzips it
 # at first launch). Adds libc++_shared.so, which is a build-toolchain runtime and
 # therefore not part of the JDK image itself.
 set -e
 cd "$(dirname "$0")"
 
-JRE_TAR=../jre28-build/jre28-arm64-20261121-min-nodesktop.tar.xz
+JRE_TAR=../jre28-build/jre28-arm64-20261121-release.tar.xz   # PROFILE=safe
 NDK=/home/ygbs/桌面/BuildJRE4Android/jre28-build/android-ndk-r28
 STAGE=build/jre-stage
 
