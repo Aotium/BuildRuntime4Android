@@ -14,7 +14,7 @@
 | Demo 测试 | ✅ **58 项检查 × 5 种模式，0 失败**（Serial / G1 / ZGC / -javaagent / AOT 回放） |
 | AOT cache | ✅ record → create → replay 全自动（两个助手进程）；到 `main` **251–265 ms → 80–111 ms**（约 2.8×），3052 个类从缓存映射；缓存失效时优雅退回 |
 | 产物体积 | **safe 档**：解包 117 MB（含 `libc++_shared.so`），压缩包 24 MB；Demo APK 40 MB |
-| 设备能力探测 | ⚠️ 测试机是 Mali-G57：MC 26.x 的 Vulkan 必需集缺 3 项、Zink 又缺 base features → 见 `docs/DEVICE-PROBE.md` |
+| 设备能力探测 | 测试机 Mali-G57：MC 的 Vulkan 必需集缺 3 项，但 **MobileGlues 在 GLES 3.2 上给出了 3.3/4.0/4.6 core**（MC 的 GL 后端正好要 3.3）→ 见 `docs/DEVICE-PROBE.md` |
 
 ## 范围（已定）
 
@@ -110,8 +110,11 @@ adb shell run-as com.tessera.jvmtest cat files/result.txt
 6. **裁剪口径**：`--include-locales=en,zh` 把 `jdk.localedata` 从 30 MB 压到 2 MB；
    去掉 `jdk.compiler`+`ct.sym`、`jdk.hotspot.agent`、`jdk.jfr`、`jdk.jdwp.agent` 等。
    `safe` 32 模块 / 117 MB（装好）/ 24 MB（下载）；`full` 是 FCL 的原始清单。
-7. **图形不是 JVM 问题**：MC 26.x 要 Vulkan 1.2 + 5 个扩展 + 9 个 feature，而 Android
-   一般只给 GLES。Mali-G57 实测两条后端都不满足（`docs/DEVICE-PROBE.md`）。
+7. **图形不是 JVM 问题**：MC 26.x 的 Vulkan 后端要 Vulkan 1.2 + 5 个扩展 + 9 个 feature
+   （含 `VK_KHR_push_descriptor`），Mali 一族普遍缺；但 MC 的 GL 后端只要 GL 3.3 core，
+   而 **MobileGlues 能在 GLES 3.2 上提供 3.3/4.0/4.6 core**（实测在此机上可用）。
+   设备路由：Adreno/Xclipse → 原生 Vulkan；Mali/其他 GLES3 → GL + MobileGlues。
+   见 `docs/DEVICE-PROBE.md`、`probe/`。
 
 ## 上游与许可
 

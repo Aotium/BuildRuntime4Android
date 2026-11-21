@@ -59,18 +59,63 @@ logicOp = 0   fillModeNonSolid = 0   shaderClipDistance = 0
 根本建不出来。（顺带：这三个 feature 在桌面 GPU 上都是必有项，所以 MC 的
 Vulkan 必需集"看起来像桌面"并不意外。）
 
-## 3. 结论与影响
+## 3. MobileGlues（GL on GLES）：**能用**
+
+`MobileGlues`（`MobileGL-Dev/MobileGlues`，LGPL-2.1）的思路正相反：不去碰 Vulkan，
+而是在 **GLES 3.x** 上实现一套桌面 GL（glslang + SPIRV-Cross 做 GLSL→ES 转换），
+自带完整 EGL 前端把 `eglCreateContext` 映射成「GLES3 后端 + 虚拟桌面 context」。
+
+实测（FCL `MobileGlues-release.aar` 里的 `libmobileglues.so`，MobileGlues 2.0.1·Dev1）：
+
+```
+EGL initialized successfully
+OpenGL ES Version: OpenGL ES 3.2 (320)
+EGL 1.4   chooseConfig ok   pbuffer ok
+createContext(GL 3.3 core) -> 成功
+GL_VERSION   = 4.0.0 MobileGlues 2.0.1·Dev1
+GL_RENDERER  = Mali-G57 | OpenGL ES 3.2
+GLSL         = 4.60 MobileGlues with glslang and SPIRV-Cross
+```
+
+默认 `customGLVersion = 40`（4.0）。把它写进 `$MG_DIR_PATH/config.json` 后：
+
+```json
+{"customGLVersion": 46}
+```
+
+```
+GL_VERSION = 4.6.0 §4§l(4.0.0) MobileGlues 2.0.1·Dev1
+GLSL       = 4.60 MobileGlues with glslang and SPIRV-Cross
+```
+
+而 MC 26.3 的 GL 后端只要 **3.3 core**（`GlBackend.java:64-68`：
+
+```java
+SDL_GL_SetAttribute(17, 3);   // CONTEXT_MAJOR_VERSION = 3
+SDL_GL_SetAttribute(18, 3);   // CONTEXT_MINOR_VERSION = 3
+SDL_GL_SetAttribute(19, 2);   // PROFILE_MASK = CORE
+```
+
+），也就是说 **MobileGlues 恰好提供了 MC GL 后端要的那个东西**——包括 GL 4.6。
+
+## 4. 结论与影响
 
 | 路线 | 这台设备 | 原因 |
 |---|---|---|
 | MC 原生 Vulkan | ❌ | 缺 `push_descriptor` / `vertex_attribute_divisor` / `multiDrawIndirect` |
-| MC GL 3.3 + Zink | ❌ | 缺 zink base features（`logicOp` 等），无法建 context |
-| **OpenGL 4.6** | ❌ | 系统只有 GLES 3.2；Zink 最高 4.5（Mesa 23），且此处更早就失败 |
+| MC GL 3.3 + Zink | ❌ | 缺 zink base features（`logicOp` 等），建不出 context |
+| **MC GL 3.3 + MobileGlues** | **✅** | MobileGlues 在 GLES 3.2 上给出 3.3/4.0/4.6 core，实测建成 |
+| OpenGL 4.6 | ✅（经 MobileGlues） | 系统本身只有 GLES 3.2；`customGLVersion=46` 后 MobileGlues 报 4.6 |
+
+于是"手机太低端"这个判断要修正：**这台 Mali-G57 的问题不是性能，而是 MC 的 Vulkan
+后端要一套桌面级扩展。** 走 MC 的 GL 后端 + MobileGlues，这台机器是有戏的——
+剩下的是真实跑起来之后的兼容/性能问题（GLSL 翻译、draw call 开销、mod 依赖的
+GL 扩展），以及 LGPL-2.1 的分发义务。
 
 对 Tessera 的意义：
 
-1. **必须做设备预检**，把"能不能跑"前置到下载之前（`probe/vkcheck.py` 是原型）。
-2. **必须准备第二台设备**（Adreno 或 Xclipse）才能验证 Vulkan 路线；Mali 这一族
-   （联发科 / 紫光 / 三星中端 / Google Tensor G3+）在 MC 26.x 上基本出局。
-3. 如果中端机是目标市场，"只支持 26.x + Vulkan"会把用户面砍得太狠；那时要么
-   回到 1.x 时代的 GL 路线，要么等 MC 放宽必需集/更新 Mesa。
+1. **设备预检**仍然要做（`probe/vkcheck.py`）：A=Vulkan，B=GL+MobileGlues，C=不支持。
+2. 渲染器矩阵变成两档：**Adreno/Xclipse → MC 原生 Vulkan**；
+   **Mali/其他 GLES3 设备 → MC GL 3.3 + MobileGlues**。Zink 只在两者都不行时才有意义。
+3. 下一步应该是**真跑 26.3 到主菜单**：`--graphicsBackend opengl` +
+   `-Dorg.lwjgl.opengl.libname=<...>/libmobileglues.so` + SDL 的 GL 3.3 core 窗口。

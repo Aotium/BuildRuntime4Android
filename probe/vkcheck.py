@@ -3,16 +3,16 @@
 
 Input: the JSON printed by `adb shell cmd gpu vkjson` (or any vkjson dump).
 
-  adb shell 'cmd gpu vkjson' > vk.json && ./vkcheck.py vk.json
+  adb shell 'cmd gpu vkjson' > vk.json && ./vkcheck.py vk.json --gles 3.2
 
 Verdict:
   A  the device can run Minecraft's native Vulkan backend
-  B  Vulkan is not enough for MC, but Mesa/Zink can provide OpenGL 3.3+
-  C  neither; Minecraft 26.x cannot run on this device
+  B  Vulkan is not enough for MC, but GLES>=3.0 + MobileGlues (GL on GLES) can,
+     which is what MC's OpenGL 3.3 backend needs; Mesa/Zink is the fallback
+  C  neither
 
-The B check is a heuristic for Zink's *base* requirements as of Mesa 23.x
-(the version FCL ships). Zink on newer Mesa needs more extensions, and only a
-real run tells you the GL version.
+MC 26.3's GL backend asks for a 3.3 core context (SDL_GL_CONTEXT_MAJOR/MINOR =
+3/3, PROFILE_MASK = CORE), and MobileGlues granted exactly that on a Mali-G57.
 """
 import json
 import sys
@@ -55,7 +55,7 @@ def feature(dev, group, name):
     return None
 
 
-def main(path):
+def main(path, gles):
     data = json.load(open(path))
     dev = data["devices"][0]
     props = dev.get("properties", {})
@@ -81,13 +81,23 @@ def main(path):
 
     zink_missing = [n for n in ZINK_BASE_FEATURES if feature(dev, "features", n) != 1.0]
     zink_missing += [e for e in ZINK_EXTENSIONS if e not in exts]
-    if not zink_missing:
-        print("\nVERDICT B: no MC Vulkan, but Mesa/Zink can provide OpenGL 3.3+")
-        print("          (GL version Zink reaches depends on the Mesa build)")
-    else:
-        print("\nVERDICT C: this device can run neither; MC 26.x is out")
+
+    if gles >= 3.0:
+        print("\nVERDICT B: no MC Vulkan, but GLES %.1f + MobileGlues can give the" % gles)
+        print("          desktop GL 3.3 core that MC's OpenGL backend asks for.")
+        if zink_missing:
+            print("          (Zink would not work here: " + ", ".join(zink_missing) + ")")
+        return
+    print("\nVERDICT C: this device can run neither; MC 26.x is out")
+    if zink_missing:
         print("          missing for Zink: " + ", ".join(zink_missing))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "-")
+    args = sys.argv[1:]
+    gles = 0.0
+    if "--gles" in args:
+        i = args.index("--gles")
+        gles = float(args[i + 1])
+        del args[i:i + 2]
+    main(args[0] if args else "-", gles)
