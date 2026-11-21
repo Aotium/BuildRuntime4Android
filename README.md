@@ -28,6 +28,26 @@
 - `minSdk 28`（Android 9）。这是硬下限：JDK 28 的 `ProcessImpl` 无条件编
   `posix_spawn`，而 bionic 的 `posix_spawn` 家族从 **API 28** 才有。
 
+## 下载（GitHub Releases）
+
+二进制不进仓库，只在 Releases 里；启动器取这两个固定名字的 URL 即可：
+
+```
+https://github.com/cygbs/BuildJRE4Android/releases/latest/download/jre-manifest.json
+https://github.com/cygbs/BuildJRE4Android/releases/latest/download/SHA256SUMS
+```
+
+| 资产 | 用途 |
+|---|---|
+| `jre28-arm64-<date>-safe.zip` | **启动器用**。无根目录（`lib/` `conf/` `legal/` `release`），删了 `bin/`，含 `lib/libc++_shared.so`，直接解到 `files/jre` |
+| `jre28-arm64-<date>-release.tar.xz` | 规范构建产物，用于对照构建配方 |
+| `jre-manifest.json` | 机器可读清单：版本、ABI、`min_sdk`、每个文件的 sha256/size、装载说明 |
+| `SHA256SUMS` / `JvmTest.apk` | 校验清单 / 产生上面那些数字的 Demo |
+
+消费顺序：先取 `jre-manifest.json` → 读 `files.zip.name` 与 `files.zip.sha256` → 下载
+`.../releases/download/<id>/<name>` → **校验哈希** → 解压。`targetSdk ≥ 34` 时必须把解出来的
+每个文件设为只读再 `dlopen`（Android 14 起的动态代码加载要求）。
+
 ## 目录
 
 ```
