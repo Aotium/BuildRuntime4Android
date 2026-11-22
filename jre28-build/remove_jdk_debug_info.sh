@@ -28,7 +28,7 @@ FULL_MODULES="java.base java.compiler java.datatransfer java.desktop java.instru
 # Main uses Frame/Window), and the surviving 1.0-1.5.2 clients open AWT windows.
 # jdk.compiler + ct.sym, hotspot.agent, jfr, jdwp, jcmd and the jdk.* tool modules
 # are not used by a launcher at runtime.
-SAFE_MODULES="java.base java.datatransfer java.desktop java.instrument java.logging java.management java.naming java.net.http java.prefs java.rmi java.scripting java.security.jgss java.security.sasl java.sql java.sql.rowset java.transaction.xa java.xml java.xml.crypto jdk.charsets jdk.crypto.cryptoki jdk.crypto.ec jdk.localedata jdk.management jdk.naming.dns jdk.naming.rmi jdk.net jdk.nio.mapmode jdk.security.auth jdk.security.jgss jdk.unsupported jdk.xml.dom jdk.zipfs jdk.incubator.vector"
+SAFE_MODULES="java.base java.compiler java.datatransfer java.desktop java.instrument java.logging java.management java.naming java.net.http java.prefs java.rmi java.scripting java.security.jgss java.security.sasl java.sql java.sql.rowset java.transaction.xa java.xml java.xml.crypto jdk.charsets jdk.crypto.cryptoki jdk.crypto.ec jdk.localedata jdk.management jdk.naming.dns jdk.naming.rmi jdk.net jdk.nio.mapmode jdk.security.auth jdk.security.jgss jdk.unsupported jdk.xml.dom jdk.zipfs jdk.incubator.vector"
 
 
 case "$PROFILE" in
