@@ -8,9 +8,7 @@ on:
     branches: [main]
     paths:
       - 'jre/**'
-      - 'scripts/build-jre.sh'
-      - 'scripts/stage-jre.sh'
-      - 'scripts/env.sh'
+      - 'scripts/**'
       - 'config/**'
       - '.github/workflows/jre.yml'
   workflow_dispatch:
