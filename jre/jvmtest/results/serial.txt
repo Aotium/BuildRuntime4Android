@@ -1,0 +1,71 @@
+=== VM ===
+OK   java.version = 28-internal
+OK   java.runtime.version = 28-internal-adhoc.ygbs.openjdk
+OK   java.vm.name = OpenJDK 64-Bit Server VM
+OK   java.vm.version = 28-internal-adhoc.ygbs.openjdk
+OK   java.vm.info = mixed mode
+OK   java.vendor = N/A
+OK   os.name = Linux
+OK   os.arch = aarch64
+OK   os.version = 5.4.254-android12-9-gd5a8ab235157
+OK   java.home = /data/user/0/com.tessera.jvmtest/files/jre
+OK   java.io.tmpdir = /data/user/0/com.tessera.jvmtest/files/tmp
+OK   sun.jnu.encoding = UTF-8
+OK   file.encoding = UTF-8
+OK   processors = 8
+OK   maxMemory MB = 511
+OK   modules = 23
+OK   uptime at main = 261 ms
+=== trimming ===
+OK   module java.desktop = false
+OK   module jdk.compiler = false
+OK   module jdk.jfr = false
+OK   module jdk.hotspot.agent = false
+OK   module jdk.localedata = true
+OK   module jdk.charsets = true
+OK   module jdk.unsupported = true
+OK   module java.instrument = true
+OK   module jdk.zipfs = true
+OK   module java.sql = false
+OK   java.awt.Panel = absent (min profile)
+OK   locales = 188 languages,en
+OK   timezone = GMT
+=== charset / io ===
+OK   GBK supported = true
+OK   GB18030 roundtrip = 中文测试
+ (10 bytes)
+OK   UTF-8 roundtrip = héllo 中文
+OK   temp file = hello @ /data/user/0/com.tessera.jvmtest/files/tmp
+OK   mkdir/rename/delete = size=1
+OK   file attributes = size=0 mtime=2026-11-21T11:44:06.11724959Z
+=== classloading / jit ===
+OK   classpath entry = /data/user/0/com.tessera.jvmtest/files/test.jar
+OK   load own class = jdk.internal.loader.ClassLoaders$AppClassLoader@53f65459
+OK   lambda = 42
+OK   method handle = 1234
+OK   reflection (module access, blocked by design) = blocked (expected)
+OK   reflection within own module = main/1
+OK   threads = sum=199999990000000
+OK   virtual threads = VirtualThread[#19]/runnable@ForkJoinPool-1-worker-1
+OK   streams = 333
+OK   collections = a
+=== unsafe / native ===
+OK   sun.misc.Unsafe = alloc/get/free byte=7
+OK   foreign Linker = available
+=== zip / jar ===
+OK   zip from classpath = /data/user/0/com.tessera.jvmtest/files/test.jar -> 4 entries
+=== memory / gc ===
+OK   alloc 256MB = 268435456 bytes, ends 3
+OK   gc = before=257MB after=1MB
+=== crypto / tls ===
+OK   security providers = SUN,SunRsaSign,SunEC,SunJSSE,SunJCE,SunJGSS,SunSASL,XMLDSig,JdkLDAP,JdkSASL,SunPKCS11
+OK   EC keypair = EC
+OK   AES-GCM = 15 bytes
+OK   TLS context = Default
+OK   https api.adoptium.net = HTTP 200 first={
+    "available_lts_releases": [
+      
+=== agent ===
+OK   javaagent premain = not run
+=== AOT flags ===
+OK   AOTCache supported = n/a

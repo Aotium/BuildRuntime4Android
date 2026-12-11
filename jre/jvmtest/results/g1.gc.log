@@ -1,0 +1,12 @@
+[0.012s][info][gc] Using G1
+[0.613s][info][gc] GC(0) Pause Young (Concurrent Start) (G1 Humongous Allocation) 9M->1M(64M) 7.136ms
+[0.613s][info][gc] GC(1) Concurrent Mark Cycle
+[0.721s][info][gc] GC(1) Pause Remark 258M->258M(312M) 4.647ms
+[0.721s][info][gc] GC(1) Pause Cleanup 258M->258M(312M) 0.096ms
+[0.724s][info][gc] GC(1) Concurrent Mark Cycle 111.035ms
+[0.748s][info][gc] GC(2) Pause Full (System.gc()) 258M->1M(312M) 18.022ms
+[3.151s][info][gc] GC(3) Pause Young (Concurrent Start) (Metadata GC Threshold) 18M->4M(312M) 22.041ms
+[3.151s][info][gc] GC(4) Concurrent Mark Cycle
+[3.162s][info][gc] GC(4) Pause Remark 4M->4M(312M) 3.590ms
+[3.164s][info][gc] GC(4) Pause Cleanup 4M->4M(312M) 0.090ms
+[3.166s][info][gc] GC(4) Concurrent Mark Cycle 14.485ms

@@ -1,0 +1,16 @@
+[0.015s][warning][gc] ***** WARNING! INCORRECT SYSTEM CONFIGURATION DETECTED! *****
+[0.015s][warning][gc] The system limit on number of memory mappings per process might be too low for the
+[0.015s][warning][gc] Java heap size (512M). Please adjust /proc/sys/vm/max_map_count to allow for at
+[0.015s][warning][gc] least 614 mappings (current limit is 0). Continuing execution with the current
+[0.015s][warning][gc] limit could lead to a premature OutOfMemoryError being thrown, due to failure to map memory.
+[0.039s][info   ][gc] Using The Z Garbage Collector
+[0.664s][info   ][gc] GC(0) Major Collection (Warmup)
+[0.776s][info   ][gc] GC(0) Major Collection (Warmup) 276M(54%)->266M(52%) 0.112s
+[0.780s][info   ][gc] GC(1) Major Collection (Warmup)
+[0.822s][info   ][gc] GC(1) Major Collection (Warmup) 266M(52%)->266M(52%) 0.042s
+[0.830s][info   ][gc] GC(2) Major Collection (Warmup)
+[0.874s][info   ][gc] GC(2) Major Collection (Warmup) 266M(52%)->264M(52%) 0.045s
+[0.875s][info   ][gc] GC(3) Major Collection (System.gc())
+[0.913s][info   ][gc] GC(3) Major Collection (System.gc()) 264M(52%)->6M(1%) 0.038s
+[2.242s][info   ][gc] GC(4) Major Collection (Metadata GC Threshold)
+[2.315s][info   ][gc] GC(4) Major Collection (Metadata GC Threshold) 28M(5%)->12M(2%) 0.073s

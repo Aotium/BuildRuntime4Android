@@ -1,0 +1,1 @@
+11-21 19:45:39.824 26661 26689 I jvmtest : [native] JNI_CreateJavaVM -> 0 in 270 ms (vm=0x70d1ae01e8 env=0xb400007278e67918)

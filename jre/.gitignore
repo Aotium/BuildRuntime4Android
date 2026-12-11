@@ -1,0 +1,47 @@
+# build workspaces — everything here is reproducible, nothing is tracked
+jre28-build/android-ndk-*/
+jre28-build/android-ndk-*.zip
+jre28-build/openjdk/
+jre28-build/jdk-27*/
+jre28-build/freetype-*/
+jre28-build/cups-*/
+jre28-build/termux-elf-cleaner/
+jre28-build/dummy_libs/
+jre28-build/jreout/
+jre28-build/jdkout/
+jre28-build/dizout/
+jre28-build/dSYM-temp/
+jre28-build/*.log
+
+# the upstream recipe clone we started from (FCL-Team/Android-OpenJDK-Build)
+jre25-build/
+
+# demo build outputs — assets/ is generated wholesale by prepare-jre.sh/build.sh
+jvmtest/build/
+jvmtest/assets/
+
+# compiled probe helpers (built from the .c files next to them)
+probe/glprobe
+probe/mgprobe
+probe/zinkprobe
+
+# binaries and archives: only hashes belong in the repo, see releases/SHA256SUMS
+*.class
+*.dex
+*.jar
+*.apk
+*.aab
+*.idsig
+*.zip
+*.tar.*
+*.keystore
+*.jks
+
+# generic
+*.o
+*.a
+*.so.*
+target/
+node_modules/
+.DS_Store
+*.swp
