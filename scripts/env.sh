@@ -111,6 +111,8 @@ EOF
 # ---- 依赖装到位（可选）：下载缺失的 NDK / 构建期 JDK ---------------------------
 # 只在 install-deps.sh 里显式调用；构建脚本不会偷偷下载。
 ensure_natives_ndk() {
+    require_tool curl
+    require_tool unzip
     local ver="$NATIVES_NDK_VERSION"
     local zip="$WORK/android-ndk-$ver-linux.zip"
     local clang="$NDK_NATIVES/toolchains/llvm/prebuilt/$HOST_TAG/bin/aarch64-linux-android${NATIVES_API}-clang"
@@ -124,6 +126,8 @@ ensure_natives_ndk() {
 }
 
 ensure_jre_ndk() {
+    require_tool curl
+    require_tool unzip
     local clang="$NDK_JRE/toolchains/llvm/prebuilt/$HOST_TAG/bin/clang"
     [ -x "$clang" ] && return 0
     [ -n "${JRE_NDK:-}" ] && die "JRE_NDK=$JRE_NDK 不可用（缺 $clang）"
@@ -136,6 +140,8 @@ ensure_jre_ndk() {
 
 ensure_build_jdk() {
     [ "$HAVE_BUILD_JDK" = 1 ] && return 0
+    require_tool curl
+    require_tool tar
     local dest="$WORK/toolchains"
     mkdir -p "$dest"
     curl -fL --retry 3 -o "$dest/temurin21.tar.gz" \
