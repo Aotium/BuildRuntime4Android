@@ -58,7 +58,7 @@ jobs:
         run: |
           cat build/jre/info.json
           echo
-          unzip -l dist/tessera-jre-*.zip | tail -5
+          unzip -l dist/aotium-jre-*.zip | tail -5
           cat dist/SHA256SUMS
 
       # stage 一起上传，合并打包（runtime.yml）时不用重新编 JRE
@@ -73,7 +73,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           path: |
-            dist/tessera-jre-*.zip
-            dist/tessera-jre-manifest.json
+            dist/aotium-jre-*.zip
+            dist/aotium-jre-manifest.json
             artifacts/jre-stage.tar.xz
             work/jre/jre*-arm64-*.tar.xz

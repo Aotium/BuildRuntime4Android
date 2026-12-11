@@ -57,7 +57,7 @@ jobs:
 
       - name: 产物
         run: |
-          cat dist/tessera-natives-manifest.json
+          cat dist/aotium-natives-manifest.json
           echo
           cat dist/SHA256SUMS
           ls -lh dist/*.zip
@@ -74,6 +74,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           path: |
-            dist/tessera-natives-*.zip
-            dist/tessera-natives-manifest.json
+            dist/aotium-natives-*.zip
+            dist/aotium-natives-manifest.json
             artifacts/natives-stage.tar.xz

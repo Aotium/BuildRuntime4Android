@@ -1,4 +1,4 @@
-package com.tessera.jvmtest;
+package com.aotium.jvmtest;
 
 /**
  * The only bridge to native code: everything else (dlopen order, JNI_CreateJavaVM,

@@ -134,7 +134,7 @@ static void *run_vm(void *opaque) {
     ADD_OPT("-Duser.dir=%s", a->tmp);
     ADD_OPT("-Djava.class.path=%s", a->classpath);
     ADD_OPT("-Djava.awt.headless=true");
-    ADD_OPT("-Dtessera.out=%s", a->result_file);
+    ADD_OPT("-Daotium.out=%s", a->result_file);
     ADD_OPT("-Xmx%dm", a->heap_mb);
     ADD_OPT("-Xms64m");
     /* /tmp does not exist for an app; JDK 28 honours AltTempDir for its own
@@ -250,7 +250,7 @@ static void *run_vm(void *opaque) {
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_tessera_jvmtest_Native_run(JNIEnv *env, jclass clazz,
+Java_com_aotium_jvmtest_Native_run(JNIEnv *env, jclass clazz,
                                     jstring jre_home, jstring tmp_dir,
                                     jstring class_path, jstring main_class,
                                     jint heap_mb, jstring gc,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tessera's Android SDL3 adjustments.
+"""Aotium's Android SDL3 adjustments.
 
 The Android SDL backend supports one native window, while Minecraft 26.3 creates
 a hidden tool window and then the real game window. The launcher also loads SDL
@@ -19,11 +19,11 @@ root = pathlib.Path(sys.argv[1])
 # 1. Only the first Java VM owns SDLActivity.
 path = root / "src/core/android/SDL_android.c"
 text = path.read_text()
-if "TESSERA_FIRST_JAVA_VM" not in text:
+if "AOTIUM_FIRST_JAVA_VM" not in text:
     old = "static JavaVM *mJavaVM = NULL;\n"
     new = (
         "static JavaVM *mJavaVM = NULL;\n"
-        "/* TESSERA_FIRST_JAVA_VM: the launcher VM owns SDLActivity. */\n"
+        "/* AOTIUM_FIRST_JAVA_VM: the launcher VM owns SDLActivity. */\n"
         "static JavaVM *mFirstJavaVM = NULL;\n"
     )
     assert old in text, "mJavaVM anchor not found"
@@ -56,14 +56,14 @@ if "TESSERA_FIRST_JAVA_VM" not in text:
 # 2. Reuse the first Android window and ignore resizes.
 path = root / "src/video/SDL_video.c"
 text = path.read_text()
-if "TESSERA_ANDROID_PRIMARY_WINDOW" not in text:
+if "AOTIUM_ANDROID_PRIMARY_WINDOW" not in text:
     marker = "SDL_Window *SDL_CreateWindowWithProperties(SDL_PropertiesID props)\n{"
     insert = (
         "#ifdef SDL_VIDEO_DRIVER_ANDROID\n"
-        "/* TESSERA_ANDROID_PRIMARY_WINDOW: Minecraft needs two SDL windows, but\n"
+        "/* AOTIUM_ANDROID_PRIMARY_WINDOW: Minecraft needs two SDL windows, but\n"
         " * Android's video backend only supports one. Keep the first window. */\n"
-        "static SDL_Window *s_tessera_primary_window = NULL;\n"
-        "static int s_tessera_primary_window_refs = 0;\n"
+        "static SDL_Window *s_aotium_primary_window = NULL;\n"
+        "static int s_aotium_primary_window_refs = 0;\n"
         "#endif\n"
         "\n"
         "SDL_Window *SDL_CreateWindowWithProperties(SDL_PropertiesID props)\n"
@@ -88,9 +88,9 @@ if "TESSERA_ANDROID_PRIMARY_WINDOW" not in text:
     reuse = anchor + (
         "\n"
         "#ifdef SDL_VIDEO_DRIVER_ANDROID\n"
-        "    if (s_tessera_primary_window) {\n"
-        "        ++s_tessera_primary_window_refs;\n"
-        "        return s_tessera_primary_window;\n"
+        "    if (s_aotium_primary_window) {\n"
+        "        ++s_aotium_primary_window_refs;\n"
+        "        return s_aotium_primary_window;\n"
         "    }\n"
         "#endif\n"
     )
@@ -109,8 +109,8 @@ if "TESSERA_ANDROID_PRIMARY_WINDOW" not in text:
         "    SDL_ClearError();\n"
         "\n"
         "#ifdef SDL_VIDEO_DRIVER_ANDROID\n"
-        "    if (!s_tessera_primary_window) {\n"
-        "        s_tessera_primary_window = window;\n"
+        "    if (!s_aotium_primary_window) {\n"
+        "        s_aotium_primary_window = window;\n"
         "    }\n"
         "#endif\n"
         "\n"
@@ -133,12 +133,12 @@ if "TESSERA_ANDROID_PRIMARY_WINDOW" not in text:
         "    CHECK_WINDOW_MAGIC(window,);\n"
         "\n"
         "#ifdef SDL_VIDEO_DRIVER_ANDROID\n"
-        "    if (window == s_tessera_primary_window) {\n"
-        "        if (s_tessera_primary_window_refs > 0) {\n"
-        "            --s_tessera_primary_window_refs;\n"
+        "    if (window == s_aotium_primary_window) {\n"
+        "        if (s_aotium_primary_window_refs > 0) {\n"
+        "            --s_aotium_primary_window_refs;\n"
         "            return;\n"
         "        }\n"
-        "        s_tessera_primary_window = NULL;\n"
+        "        s_aotium_primary_window = NULL;\n"
         "    }\n"
         "#endif\n"
     )

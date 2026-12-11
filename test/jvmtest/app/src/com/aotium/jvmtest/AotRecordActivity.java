@@ -1,4 +1,4 @@
-package com.tessera.jvmtest;
+package com.aotium.jvmtest;
 
 /** {@code -XX:AOTCacheOutput=…}: writes app.aot.config, then exits. */
 public class AotRecordActivity extends AotActivity {

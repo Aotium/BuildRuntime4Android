@@ -68,7 +68,7 @@ context: major=2 minor=1 profile_mask=0x1 (core=0x1 compat=0x2)
 | Krypton Wrapper (NG-GL4ES) | `libng_gl4es.so` | `26.3-snapshot-3`，`displayMaxMCver = 26.2` |
 | MobileGlues | `libmobileglues.so`（+SFPEW） | 无下界 |
 
-## 对 Tessera 的影响
+## 对 Aotium 的影响
 
 - 目标是 **26.x**：26.3 里 `glBegin`/`glMatrixMode`/`glOrtho`/`glEnableClientState`/
   `glAlphaFunc`/`glFog*` 的出现次数都是 **0**，所以 **只需要 MobileGlues 单件**，
@@ -154,11 +154,11 @@ application / LWJGL
 5. **mod 冲突**：自带 FPE 的 mod（Angelica/Actinium）必须整层关；Sodium/Iris 这类
    modern 管线 mod 走 SFPEW 只有透传开销。这也是 FCL 把开关做成"按渲染器 + 按 mod"的原因。
 6. **许可变复杂**：MobileGlues **LGPL-2.1**，SFPEW 源码树 **LGPL-3.0**，且各自捆绑
-   glslang/SPIRV-Cross。与 GPL-3.0 的 Tessera 组合必须满足"可重链接 + 提供源码/声明"。
+   glslang/SPIRV-Cross。与 GPL-3.0 的 Aotium 组合必须满足"可重链接 + 提供源码/声明"。
 7. **对 26.x 纯属负担**：26.3 里 `glBegin`/`glMatrixMode`/`glOrtho`/`glAlphaFunc` 出现
    次数为 0，SFPEW 只剩透传与额外的符号/状态层。
 
-## 四、对 Tessera 的建议
+## 四、对 Aotium 的建议
 
 - **26.x：只开 MobileGlues，不开 SFPEW。** 省掉一层翻译、一层 LGPL-3.0 义务，
   以及"四层状态"的调试成本。

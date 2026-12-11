@@ -55,7 +55,7 @@ make versions        # 打印最终生效的版本与工具链
 
 ```text
 dist/
-├── tessera-runtime-<date>-arm64-v8a/          完整运行时（启动器用这一份）
+├── aotium-runtime-<date>-arm64-v8a/          完整运行时（启动器用这一份）
 │   ├── jre/                                   lib/ conf/ legal/ release（无 bin/）
 │   ├── lwjgl/3.4.3/
 │   │   ├── lwjgl*.jar                         12 个模块 + Android 补丁类
@@ -66,10 +66,10 @@ dist/
 │   ├── licenses/
 │   ├── manifest.json                          每个文件的 sha256/size
 │   └── SHA256SUMS
-├── tessera-runtime-<date>-arm64-v8a.zip
-├── tessera-runtime-manifest.json              发布清单：files.zip.{name,sha256,size}
-├── tessera-natives-3.4.3-arm64-v8a.zip        `make package` 的 natives 模式
-├── tessera-jre-<date>-arm64-v8a.zip           `make package` 的 jre 模式
+├── aotium-runtime-<date>-arm64-v8a.zip
+├── aotium-runtime-manifest.json              发布清单：files.zip.{name,sha256,size}
+├── aotium-natives-3.4.3-arm64-v8a.zip        `make package` 的 natives 模式
+├── aotium-jre-<date>-arm64-v8a.zip           `make package` 的 jre 模式
 └── SHA256SUMS
 ```
 
@@ -86,7 +86,7 @@ https://github.com/Aotium/BuildRuntime4Android/releases/latest/download/manifest
 
 | 资产 | 内容 |
 |---|---|
-| `runtime.zip` | 完整运行时（就是上面 `dist/tessera-runtime-<date>-arm64-v8a/` 的内容） |
+| `runtime.zip` | 完整运行时（就是上面 `dist/aotium-runtime-<date>-arm64-v8a/` 的内容） |
 | `sha256sum` | `sha256sum runtime.zip` 的原样输出，两列：`<hex>  runtime.zip` |
 | `manifest.json` | 版本、`min_sdk`、`jre` 档位、每个文件的 sha256/size、安装说明 |
 
@@ -147,7 +147,13 @@ JRE 侧（`docs/BUILD-LOG.md`、`test/jvmtest/REPORT.md`）：
 7. **LWJGL 的 Android 钩子**只动三个位置：`SDLInit.SDL_Init` 通知启动器、
    `SDL_SetWindowRelativeMouseMode` 转发 grab 状态、`SDL_GetDisplayName` 返回稳定标签。
    官方 jar 其余字节不变。
-8. **MTE 风险**：GrapheneOS/Android 17 可能给 native 指针打 tag，LWJGL 3.4.3 + Java 28
+8. **两个跨仓库契约**（改名后跟着变了，宿主启动器要同步）：
+   - `CallbackBridge` 里 `System.loadLibrary("aotium_bridge")` —— 启动器侧要提供
+     `libaotium_bridge.so`（原来的 `libtessera_bridge.so`）。
+   - 产物前缀统一成 `aotium-*`（`dist/aotium-runtime-…`、`aotium-natives-…`、
+     `aotium-jre-…`）；Release 的资产名仍是固定的 `runtime.zip` / `sha256sum` / `manifest.json`，
+     不受影响。
+9. **MTE 风险**：GrapheneOS/Android 17 可能给 native 指针打 tag，LWJGL 3.4.3 + Java 28
    走 FFM 读字符串会拒绝这类指针。启动器需 `android:memtagMode="off"`。
 
 图形不是 JVM 问题：MC 26.x 的 Vulkan 后端要 Vulkan 1.2 + 5 扩展 + 9 feature（含

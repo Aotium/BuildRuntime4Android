@@ -1,4 +1,4 @@
-package com.tessera.jvmtest;
+package com.aotium.jvmtest;
 
 /** {@code -XX:AOTMode=create}: writes app.aot, and ends the process on purpose. */
 public class AotCreateActivity extends AotActivity {

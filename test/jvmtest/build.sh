@@ -43,22 +43,24 @@ rm -rf build/lib && mkdir -p build/lib/arm64-v8a
 echo "== app classes"
 rm -rf build/classes && mkdir -p build/classes
 "$HOST_JAVAC" -nowarn --release 11 -classpath "$PLATFORM" \
-    -d build/classes app/src/com/tessera/jvmtest/*.java
+    -d build/classes app/src/com/aotium/jvmtest/*.java
 
 echo "== dex"
 rm -rf build/dex && mkdir -p build/dex
 "$BT/d8" --min-api "$JRE_API" --lib "$PLATFORM" --output build/dex \
     $(find build/classes -name '*.class')
 
+# 测试 jar 跑在 JRE 里（JDK 28），要能用到 virtual threads 之类的新 API，
+# 所以不钉 --release，按构建期 JDK 的默认 target 走（≤ JRE 的版本即可）。
 echo "== test jar (runs inside the JRE)"
 rm -rf build/testclasses && mkdir -p build/testclasses
-"$HOST_JAVAC" -nowarn --release 11 -d build/testclasses app/test/TestMain.java
+"$HOST_JAVAC" -nowarn -d build/testclasses app/test/TestMain.java
 mkdir -p assets
 "$HOST_JAR" cf assets/test.jar -C build/testclasses .
 
 echo "== agent jar (proves -javaagent works)"
 rm -rf build/agentclasses && mkdir -p build/agentclasses
-"$HOST_JAVAC" -nowarn --release 11 -d build/agentclasses app/test/Agent.java
+"$HOST_JAVAC" -nowarn -d build/agentclasses app/test/Agent.java
 printf 'Manifest-Version: 1.0\nPremain-Class: Agent\n\n' > build/agent.mf
 "$HOST_JAR" cfm assets/agent.jar build/agent.mf -C build/agentclasses .
 

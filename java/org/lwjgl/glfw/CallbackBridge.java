@@ -1,7 +1,7 @@
 package org.lwjgl.glfw;
 
 /**
- * Game-VM side of the small Tessera bridge.
+ * Game-VM side of the small Aotium bridge.
  *
  * SDLInit calls nativeNotifyLauncher after SDL_Init; the native SDL backend is
  * already prepared by the launcher VM, so this is intentionally a no-op.
@@ -12,7 +12,7 @@ public final class CallbackBridge {
     public static final int INIT = 0;
 
     static {
-        System.loadLibrary("tessera_bridge");
+        System.loadLibrary("aotium_bridge");
     }
 
     private CallbackBridge() {}

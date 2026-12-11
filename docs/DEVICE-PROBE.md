@@ -126,7 +126,7 @@ GL_VERSION = 4.6.0 ... MobileGlues
 剩下的是真实跑起来之后的兼容/性能问题（GLSL 翻译、draw call 开销、mod 依赖的
 GL 扩展），以及 LGPL-2.1 的分发义务。
 
-对 Tessera 的意义：
+对 Aotium 的意义：
 
 1. **设备预检**仍然要做（`probe/vkcheck.py`）：A=Vulkan，B=GL+MobileGlues，C=不支持。
 2. 渲染器矩阵变成两档：**Adreno/Xclipse → MC 原生 Vulkan**；

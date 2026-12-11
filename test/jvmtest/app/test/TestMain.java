@@ -13,7 +13,7 @@ import javax.net.ssl.SSLContext;
 
 /**
  * Runs *inside* the in-process JVM. Everything it learns is appended to the
- * file named by -Dtessera.out, because the app process has no usable stdout.
+ * file named by -Daotium.out, because the app process has no usable stdout.
  */
 public final class TestMain {
 
@@ -35,7 +35,7 @@ public final class TestMain {
     }
 
     public static void main(String[] args) {
-        outPath = System.getProperty("tessera.out", "/data/local/tmp/result.txt");
+        outPath = System.getProperty("aotium.out", "/data/local/tmp/result.txt");
         SB.append("=== VM ===\n");
         t("java.version", () -> System.getProperty("java.version"));
         t("java.runtime.version", () -> System.getProperty("java.runtime.version"));
@@ -84,7 +84,7 @@ public final class TestMain {
         });
         t("UTF-8 roundtrip", () -> new String("héllo 中文".getBytes("UTF-8"), "UTF-8"));
         t("temp file", () -> {
-            Path p = Files.createTempFile("tessera", ".txt");
+            Path p = Files.createTempFile("aotium", ".txt");
             Files.writeString(p, "hello");
             String s = Files.readString(p);
             Files.delete(p);
@@ -225,7 +225,7 @@ public final class TestMain {
         });
 
         SB.append("=== agent ===\n");
-        t("javaagent premain", () -> System.getProperty("tessera.agent.ran", "not run"));
+        t("javaagent premain", () -> System.getProperty("aotium.agent.ran", "not run"));
 
         SB.append("=== AOT flags ===\n");
         t("AOTCache supported", () -> {

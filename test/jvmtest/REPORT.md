@@ -59,7 +59,7 @@ JDK 28 的 AOT 是**三段式**，而且两段都需要独立进程（一个进�
    lib/server/libjvm.so`，用 `dlsym` 拿 `JNI_CreateJavaVM`。
 3. **在一个新建的 pthread 上**创建 JVM（不能占用 ART 已经 attach 的主线程）。
 4. `FindClass("TestMain")` → `main()`，跑 58 项检查，结果写进 `files/result.txt`。
-5. 界面上直接显示报告；`adb shell run-as com.tessera.jvmtest cat files/result.txt` 也能读。
+5. 界面上直接显示报告；`adb shell run-as com.aotium.jvmtest cat files/result.txt` 也能读。
 
 ## 58 项检查覆盖了什么
 
@@ -109,10 +109,10 @@ JDK 28 的 AOT 是**三段式**，而且两段都需要独立进程（一个进�
      **独立进程** 里跑（`android:process=":aot"` 或等价物），不能和正常启动同进程；
    - 缓存按 classpath 的**大小+时间戳**校验，我们原来每次启动都重写 `test.jar`，
      直接把缓存判成失效 → 改成"大小变了才复制"。
-   Tessera 现在的 `aot.rs` 只插 `-XX:AOTCacheOutput=`，在 28 上只能得到 config，
+   Aotium 现在的 `aot.rs` 只插 `-XX:AOTCacheOutput=`，在 28 上只能得到 config，
    这一段需要按上面三步重写。
 
-## 其它 Android 特有的观察（对 Tessera 有用）
+## 其它 Android 特有的观察（对 Aotium 有用）
 
 | 现象 | 说明 |
 |---|---|
@@ -120,7 +120,7 @@ JDK 28 的 AOT 是**三段式**，而且两段都需要独立进程（一个进�
 | `Locale=en` | bionic 的 locale 支持有限，`LANG` 为空；要 `-Duser.language/region` |
 | `sun.misc.Unsafe::allocateMemory` 打 "terminally deprecated" 警告 | JDK 28 行为；可加 `--sun-misc-unsafe-memory-access=allow` 收掉噪音 |
 | `file.encoding=UTF-8` | 默认就是 UTF-8，中文路径不需要额外参数 |
-| `-Xlog:gc:file=` 可用 | GC 日志正常落盘，Tessera 的日志链路能复用 |
+| `-Xlog:gc:file=` 可用 | GC 日志正常落盘，Aotium 的日志链路能复用 |
 | 512 MB 堆 + 256 MB 单次分配 | 通过（Serial / G1 / ZGC 都通过） |
 | `maxMemory` 511 MB | `-Xmx512m` 生效，没有因为 cgroup 被改写 |
 
@@ -133,14 +133,14 @@ cd jvmtest
 adb install -r JvmTest.apk
 
 # 四种模式（每种都是"一次进程只建一个 VM"，所以靠重启进程切换）
-adb shell am start -n com.tessera.jvmtest/.MainActivity --es gc serial
-adb shell am start -n com.tessera.jvmtest/.MainActivity --es gc g1
-adb shell am start -n com.tessera.jvmtest/.MainActivity --es gc zgc
-adb shell am start -n com.tessera.jvmtest/.MainActivity --es gc agent
-adb shell am start -n com.tessera.jvmtest/.MainActivity --es gc aot     # 跑三次：record → create → 回放
+adb shell am start -n com.aotium.jvmtest/.MainActivity --es gc serial
+adb shell am start -n com.aotium.jvmtest/.MainActivity --es gc g1
+adb shell am start -n com.aotium.jvmtest/.MainActivity --es gc zgc
+adb shell am start -n com.aotium.jvmtest/.MainActivity --es gc agent
+adb shell am start -n com.aotium.jvmtest/.MainActivity --es gc aot     # 跑三次：record → create → 回放
 
-adb shell run-as com.tessera.jvmtest cat files/result.txt
-adb shell run-as com.tessera.jvmtest cat files/gc.log
+adb shell run-as com.aotium.jvmtest cat files/result.txt
+adb shell run-as com.aotium.jvmtest cat files/gc.log
 ```
 
 目录：
@@ -165,8 +165,8 @@ results/                      5 种模式的实测报告与 GC/AOT 日志
 
 ## 范围
 
-Tessera 的手机版只要求现代版本（26.x，原生 Vulkan / SDL3），1.0–1.5.2 的 applet 路径不在
+Aotium 的手机版只要求现代版本（26.x，原生 Vulkan / SDL3），1.0–1.5.2 的 applet 路径不在
 范围内。**JRE 只有 `full` 和 `safe` 两档，默认 `safe`**——26.x 引用
 `javax.sound.sampled.AudioFormat`（在 `java.desktop` 里），所以 `java.desktop` 不能省，
 原先的 `min` 档已删除。AWT 的 *窗口* 仍然不需要，所以不用 Caciocavallo、
-不用假 `libawt_xawt.so`、不用 `tessera.legacy` 那套依赖。
+不用假 `libawt_xawt.so`、不用 `aotium.legacy` 那套依赖。

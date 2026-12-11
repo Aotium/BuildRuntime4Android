@@ -17,7 +17,7 @@ ELF 64-bit LSB shared object, ARM aarch64, for Android 28, built by NDK r28
 NEEDED: libc++_shared.so libm.so libdl.so libc.so   (只有 bionic，没有 libc.so.6/ld-linux)
 导出: JNI_CreateJavaVM / JNI_GetDefaultJavaVMInitArgs
 release: JAVA_VERSION="28"  OS_NAME="Linux"  OS_ARCH="aarch64"
-strings: AOTCache / AOTCacheOutput 相关符号在（Tessera 的 AOT 训练可用）
+strings: AOTCache / AOTCacheOutput 相关符号在（Aotium 的 AOT 训练可用）
 ```
 
 上面的数字来自**一次 `make clean` 之后的全量干净构建**（不是增量）：重建 0 error，
@@ -128,11 +128,11 @@ API 24 还会顺带补 `dlvsym`、`getifaddrs`（这两个 API 24 就有，所�
 1. **真机 `dlopen` + `JNI_CreateJavaVM`。** 这是整条路最后的门槛，静态上看符号和依赖都是对的，
    但 bionic 上的信号链（ART 的 libsigchain vs HotSpot 的 SIGSEGV 处理）只有跑起来才知道。
 2. **无 `exec` 时的 `ProcessImpl`。** `Runtime.exec` 在 Android 10+ 会被拒；
-   Tessera 不 exec，但 minecraft 的某些 mod / 启动脚本会碰，属于运行期问题。
+   Aotium 不 exec，但 minecraft 的某些 mod / 启动脚本会碰，属于运行期问题。
 3. **AWT。** 这份 JRE 是 `--enable-headless-only=yes` + 假 `libawt_xawt.so`，
-   真正可用要靠 Caciocavallo（FCL 的做法）或改掉 Tessera legacy agent 的 AWT 依赖。
+   真正可用要靠 Caciocavallo（FCL 的做法）或改掉 Aotium legacy agent 的 AWT 依赖。
 4. **ZGC on bionic。** `-XX:+UseZGC` 需要可执行匿名内存、`memfd`/shm 等，
-   静态编过了，运行期是否成立要测；不行就退回 G1（Tessera 的 `forced_gc_args` 需要分支）。
+   静态编过了，运行期是否成立要测；不行就退回 G1（Aotium 的 `forced_gc_args` 需要分支）。
 
 ## 7. 补丁/构建状态核对（复验过）
 

@@ -7,12 +7,12 @@
 #   scripts/package.sh jre       只有 JRE 镜像（旧 BuildJRE4Android 的产物）
 #
 # 产物全部落在 dist/：目录树 + .zip + 发布用 manifest + SHA256SUMS
-#   完整  dist/tessera-runtime-<date>-arm64-v8a{,.zip}
-#         dist/tessera-runtime-manifest.json
-#   原生  dist/tessera-natives-<lwjgl>-arm64-v8a{,.zip}
-#         dist/tessera-natives-manifest.json
-#   JRE   dist/tessera-jre-<date>-arm64-v8a{,.zip}
-#         dist/tessera-jre-manifest.json
+#   完整  dist/aotium-runtime-<date>-arm64-v8a{,.zip}
+#         dist/aotium-runtime-manifest.json
+#   原生  dist/aotium-natives-<lwjgl>-arm64-v8a{,.zip}
+#         dist/aotium-natives-manifest.json
+#   JRE   dist/aotium-jre-<date>-arm64-v8a{,.zip}
+#         dist/aotium-jre-manifest.json
 # ============================================================================
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
@@ -50,15 +50,15 @@ fi
 
 # ---- 2. 组装产物目录 ----------------------------------------------------------
 case "$MODE" in
-    full)    STAGE="$DIST/tessera-runtime-$RUNTIME_DATE-$ABI"
-             ZIP="$DIST/tessera-runtime-$RUNTIME_DATE-$ABI.zip"
-             RELEASE_MANIFEST="$DIST/tessera-runtime-manifest.json" ;;
-    natives) STAGE="$DIST/tessera-natives-$TARGET_LWJGL_VERSION-$ABI"
-             ZIP="$DIST/tessera-natives-$TARGET_LWJGL_VERSION-$ABI.zip"
-             RELEASE_MANIFEST="$DIST/tessera-natives-manifest.json" ;;
-    jre)     STAGE="$DIST/tessera-jre-$RUNTIME_DATE-$ABI"
-             ZIP="$DIST/tessera-jre-$RUNTIME_DATE-$ABI.zip"
-             RELEASE_MANIFEST="$DIST/tessera-jre-manifest.json" ;;
+    full)    STAGE="$DIST/aotium-runtime-$RUNTIME_DATE-$ABI"
+             ZIP="$DIST/aotium-runtime-$RUNTIME_DATE-$ABI.zip"
+             RELEASE_MANIFEST="$DIST/aotium-runtime-manifest.json" ;;
+    natives) STAGE="$DIST/aotium-natives-$TARGET_LWJGL_VERSION-$ABI"
+             ZIP="$DIST/aotium-natives-$TARGET_LWJGL_VERSION-$ABI.zip"
+             RELEASE_MANIFEST="$DIST/aotium-natives-manifest.json" ;;
+    jre)     STAGE="$DIST/aotium-jre-$RUNTIME_DATE-$ABI"
+             ZIP="$DIST/aotium-jre-$RUNTIME_DATE-$ABI.zip"
+             RELEASE_MANIFEST="$DIST/aotium-jre-manifest.json" ;;
 esac
 rm -rf "$STAGE" "$ZIP" "$ZIP.sha256"
 mkdir -p "$STAGE"
@@ -127,12 +127,12 @@ if mode in ('full', 'jre'):
     install['jre_dlopen'] = ('先 libc++_shared.so，再 lib/server/libjvm.so；'
                              '其余 .so 互相依赖，用多轮重试')
 
-bundle = {'full': 'tessera-runtime', 'natives': 'tessera-natives', 'jre': 'tessera-jre'}[mode]
+bundle = {'full': 'aotium-runtime', 'natives': 'aotium-natives', 'jre': 'aotium-jre'}[mode]
 manifest = {
     'schema': 2,
     'name': bundle,
     'id': f'{bundle}-{date}-{abi}',
-    'vendor': 'Tessera',
+    'vendor': 'Aotium',
     'os': 'android',
     'libc': 'bionic',
     'abi': abi,

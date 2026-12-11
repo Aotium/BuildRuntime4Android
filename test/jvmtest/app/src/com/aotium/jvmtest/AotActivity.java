@@ -1,4 +1,4 @@
-package com.tessera.jvmtest;
+package com.aotium.jvmtest;
 
 import android.app.Activity;
 import android.os.Bundle;

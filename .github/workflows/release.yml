@@ -80,8 +80,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-assets
-          cp dist/tessera-runtime-*-arm64-v8a.zip release-assets/runtime.zip
-          cp dist/tessera-runtime-manifest.json release-assets/manifest.json
+          cp dist/aotium-runtime-*-arm64-v8a.zip release-assets/runtime.zip
+          cp dist/aotium-runtime-manifest.json release-assets/manifest.json
           ( cd release-assets && sha256sum runtime.zip > sha256sum )
           echo "== sha256sum"; cat release-assets/sha256sum
           ( cd release-assets && sha256sum -c sha256sum )
@@ -104,7 +104,7 @@ jobs:
           sums = Path(sys.argv[2]).read_text().strip()
           c = m['components']
           jre = m.get('jre') or {}
-          print("## Tessera Android runtime\n")
+          print("## Aotium Android runtime\n")
           print(f"- ABI: `{m['abi']}` / bionic，min_sdk **{m['min_sdk']}**")
           print(f"- OpenJDK **{c.get('openjdk')}**（{jre.get('profile')} 档，jlink {jre.get('files')} 个文件）")
           print(f"- LWJGL **{c['lwjgl']}**（libffi {c['libffi']}）、SDL3 `{c['sdl3']}`、"
@@ -141,7 +141,7 @@ jobs:
             gh release edit "$TAG" --repo "$REPO" --notes-file notes.md
           else
             gh release create "$TAG" $ASSETS --repo "$REPO" \
-              --title "Tessera runtime $TAG" --notes-file notes.md --latest
+              --title "Aotium runtime $TAG" --notes-file notes.md --latest
           fi
           echo
           gh release view "$TAG" --repo "$REPO" --json tagName,isDraft,isPrerelease,assets \

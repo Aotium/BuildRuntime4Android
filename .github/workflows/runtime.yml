@@ -78,10 +78,10 @@ jobs:
       - name: 校验
         run: |
           set -euo pipefail
-          cat dist/tessera-runtime-manifest.json
+          cat dist/aotium-runtime-manifest.json
           echo
           (cd dist && sha256sum -c SHA256SUMS)
-          unzip -l dist/tessera-runtime-*.zip | tail -12
+          unzip -l dist/aotium-runtime-*.zip | tail -12
 
       - uses: actions/upload-artifact@v4
         with:
@@ -89,6 +89,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           path: |
-            dist/tessera-runtime-*.zip
-            dist/tessera-runtime-manifest.json
+            dist/aotium-runtime-*.zip
+            dist/aotium-runtime-manifest.json
             dist/SHA256SUMS

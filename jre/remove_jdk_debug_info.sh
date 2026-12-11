@@ -24,7 +24,7 @@ PROFILE=${PROFILE:-safe}
 
 FULL_MODULES="java.base java.compiler java.datatransfer java.desktop java.instrument java.logging java.management java.management.rmi java.naming java.net.http java.prefs java.rmi java.scripting java.se java.security.jgss java.security.sasl java.sql java.sql.rowset java.transaction.xa java.xml java.xml.crypto jdk.accessibility jdk.charsets jdk.crypto.cryptoki jdk.crypto.ec jdk.dynalink jdk.editpad jdk.httpserver jdk.jdwp.agent jdk.jfr jdk.localedata jdk.management jdk.management.agent jdk.management.jfr jdk.naming.dns jdk.naming.rmi jdk.net jdk.nio.mapmode jdk.sctp jdk.security.auth jdk.security.jgss jdk.unsupported jdk.xml.dom jdk.zipfs jdk.hotspot.agent jdk.incubator.vector"
 
-# java.desktop stays: Tessera's legacy agent needs java.awt (Applet extends Panel,
+# java.desktop stays: Aotium's legacy agent needs java.awt (Applet extends Panel,
 # Main uses Frame/Window), and the surviving 1.0-1.5.2 clients open AWT windows.
 # jdk.compiler + ct.sym, hotspot.agent, jfr, jdwp, jcmd and the jdk.* tool modules
 # are not used by a launcher at runtime.

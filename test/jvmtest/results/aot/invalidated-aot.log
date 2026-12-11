@@ -1,5 +1,5 @@
-[0.012s][info][aot] trying to map /data/user/0/com.tessera.jvmtest/files/tmp/app.aot
-[0.012s][info][aot] Opened AOT cache /data/user/0/com.tessera.jvmtest/files/tmp/app.aot.
+[0.012s][info][aot] trying to map /data/user/0/com.aotium.jvmtest/files/tmp/app.aot
+[0.012s][info][aot] Opened AOT cache /data/user/0/com.aotium.jvmtest/files/tmp/app.aot.
 [0.012s][info][aot] The AOT cache was created with UseCompressedOops = 1, UseCompactObjectHeaders = 1
 [0.013s][info][aot] Core region alignment: 65536
 [0.013s][info][aot] ArchiveRelocationMode: 1
@@ -10,7 +10,7 @@
 [0.013s][info][aot] Mapped static  region #0 at base 0x0000000200010000 top 0x0000000200a90000 (ReadWrite)
 [0.013s][info][aot] Mapped static  region #1 at base 0x0000000200a90000 top 0x0000000201870000 (ReadOnly)
 [0.013s][info][aot] Mapped static  region #2 at base 484254687232 top 484255211520 (Bitmap)
-[0.027s][warning][aot] This file is not the one used while building the AOT cache: '/data/user/0/com.tessera.jvmtest/files/test.jar', timestamp has changed
+[0.027s][warning][aot] This file is not the one used while building the AOT cache: '/data/user/0/com.aotium.jvmtest/files/test.jar', timestamp has changed
 [0.027s][error  ][aot] An error has occurred while processing the AOT cache. Run with -Xlog:aot for details.
 [0.027s][error  ][aot] shared class paths mismatch (hint: enable -Xlog:class+path=info to diagnose the failure)
 [0.027s][info   ][aot] Unmapping region #0 at base 0x0000000200010000 (ReadWrite)

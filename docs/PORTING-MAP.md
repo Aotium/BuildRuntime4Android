@@ -32,8 +32,8 @@
 
 1. **一条命令**：`make` = JRE + 原生库 + 合并打包；`make natives` / `make jre` / `make package`
    仍能只做一半，和以前单仓库时等价。
-2. **产物合并**：以前是两个 zip（`tessera-runtime-<lwjgl>-arm64-v8a.zip` 与
-   `jre28-arm64-<date>-safe.zip`）。现在默认一个是 `tessera-runtime-<date>-arm64-v8a.zip`，
+2. **产物合并**：以前是两个 zip（`aotium-runtime-<lwjgl>-arm64-v8a.zip` 与
+   `jre28-arm64-<date>-safe.zip`）。现在默认一个是 `aotium-runtime-<date>-arm64-v8a.zip`，
    JRE 在包内 `jre/` 子目录；`./scripts/package.sh natives|jre` 仍可单独出旧的两种形态。
 3. **manifest 版本升到 schema 2**：多了 `min_sdk`（28）、`jre`（java 版本、profile、
    tar 与镜像的 sha256）、`api`/`ndk` 分项、`install.jre*` 装载说明。

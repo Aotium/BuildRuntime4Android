@@ -8,8 +8,8 @@ OK   java.vendor = N/A
 OK   os.name = Linux
 OK   os.arch = aarch64
 OK   os.version = 5.4.254-android12-9-gd5a8ab235157
-OK   java.home = /data/user/0/com.tessera.jvmtest/files/jre
-OK   java.io.tmpdir = /data/user/0/com.tessera.jvmtest/files/tmp
+OK   java.home = /data/user/0/com.aotium.jvmtest/files/jre
+OK   java.io.tmpdir = /data/user/0/com.aotium.jvmtest/files/tmp
 OK   sun.jnu.encoding = UTF-8
 OK   file.encoding = UTF-8
 OK   processors = 8
@@ -35,11 +35,11 @@ OK   GBK supported = true
 OK   GB18030 roundtrip = 中文测试
  (10 bytes)
 OK   UTF-8 roundtrip = héllo 中文
-OK   temp file = hello @ /data/user/0/com.tessera.jvmtest/files/tmp
+OK   temp file = hello @ /data/user/0/com.aotium.jvmtest/files/tmp
 OK   mkdir/rename/delete = size=1
 OK   file attributes = size=0 mtime=2026-11-21T12:33:33.045247468Z
 === classloading / jit ===
-OK   classpath entry = /data/user/0/com.tessera.jvmtest/files/test.jar
+OK   classpath entry = /data/user/0/com.aotium.jvmtest/files/test.jar
 OK   load own class = jdk.internal.loader.ClassLoaders$AppClassLoader@12c8a2c0
 OK   lambda = 42
 OK   method handle = 1234
@@ -53,7 +53,7 @@ OK   collections = a
 OK   sun.misc.Unsafe = alloc/get/free byte=7
 OK   foreign Linker = available
 === zip / jar ===
-OK   zip from classpath = /data/user/0/com.tessera.jvmtest/files/test.jar -> 4 entries
+OK   zip from classpath = /data/user/0/com.aotium.jvmtest/files/test.jar -> 4 entries
 === memory / gc ===
 OK   alloc 256MB = 268435456 bytes, ends 3
 OK   gc = before=258MB after=1MB

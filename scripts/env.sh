@@ -35,7 +35,15 @@ JRE_STAGE="$JRE_BUILD/stage"
 NATIVES_STAGE="$NATIVES_BUILD/stage"
 
 JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu)}"
-export LC_ALL=C LANG=C
+
+# 统一 locale，但必须是 UTF-8：JDK 用 sun.jnu.encoding 解析路径，在
+# LC_ALL=C 下遇到非 ASCII 的 cwd（比如 /home/xxx/桌面/…）会把相对路径解析成
+# "file not found"。C.UTF-8 在 glibc 2.35+ 自带，退化时才用 C。
+if locale -a 2>/dev/null | tr 'A-Z' 'a-z' | grep -qxE 'c\.utf-?8'; then
+    export LC_ALL=C.UTF-8 LANG=C.UTF-8
+else
+    export LC_ALL=C LANG=C
+fi
 
 case "$(uname -s)-$(uname -m)" in
     Linux-x86_64)          HOST_TAG=linux-x86_64 ;;

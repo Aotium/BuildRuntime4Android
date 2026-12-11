@@ -48,7 +48,7 @@ if ! git diff --quiet || ! git diff --cached --quiet; then
   echo "warning: openjdk tree is dirty; the build uses the working tree as-is"
 fi
 
-# Vendor identity: this is Tessera's build of OpenJDK 28 plus the Android patch
+# Vendor identity: this is Aotium's build of OpenJDK 28 plus the Android patch
 # set, not an Adoptium/Temurin build. --with-vendor-version-string lands in
 # IMPLEMENTOR_VERSION (release file) and java.vendor.version, so a bug report
 # points back at the exact patched commit.
@@ -56,8 +56,8 @@ VENDOR_VERSION_STRING="28-android-$(git rev-parse --short HEAD)"
 
 bash ./configure \
     --with-boot-jdk=$BOOT_JDK \
-    --with-vendor-name="Tessera" \
-    --with-vendor-url="https://github.com/Tessera-Launcher" \
+    --with-vendor-name="Aotium" \
+    --with-vendor-url="https://github.com/Aotium" \
     --with-vendor-version-string="$VENDOR_VERSION_STRING" \
     --openjdk-target=$TARGET \
     --with-extra-cflags="$CFLAGS" \
