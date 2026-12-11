@@ -1,4 +1,6 @@
-# jre28-build — 复现说明
+# jre/ — 复现说明
+
+> 统一入口是仓库根的 `scripts/build-jre.sh`（工作区固定为 `work/jre/`），本文保留原始手动步骤，作为"每一步在干什么"的参考。
 
 从 `FCL-Team/Android-OpenJDK-Build` 的 `Build_JRE_25` 分支搬来，改为编 **JDK 28 EA**
 （`openjdk/jdk` master），目标 **aarch64-linux-android / API 28**。

@@ -1,0 +1,36 @@
+# ---- 构建工作区与产物（全部可重建，不入库） --------------------------------
+/work/
+/build/
+/dist/
+
+# ---- 二进制 / 归档：只把哈希放进 releases/SHA256SUMS ----------------------
+*.class
+*.dex
+*.jar
+*.apk
+*.aab
+*.idsig
+*.zip
+*.tar.*
+*.keystore
+*.jks
+
+# ---- 编译中间产物 ----------------------------------------------------------
+*.o
+*.a
+*.so.*
+__pycache__/
+*.pyc
+.DS_Store
+*.swp
+target/
+node_modules/
+
+# ---- demo APK 的构建目录 ---------------------------------------------------
+/test/jvmtest/assets/
+/test/jvmtest/build/
+
+# ---- 设备探测工具编出来的可执行文件 ---------------------------------------
+/tools/probe/glprobe
+/tools/probe/mgprobe
+/tools/probe/zinkprobe

@@ -1,0 +1,162 @@
+# BuildRuntime4Android
+
+一个仓库，一条命令，编出 **Android（arm64-v8a / bionic）上跑 Minecraft 26.x 所需的整套运行时**：
+
+- **JRE**：OpenJDK 28 EA 交叉编译到 Android（`libjvm.so` 同进程 `dlopen` + `JNI_CreateJavaVM`，
+  无 root，GC/AOT/-javaagent 全部验证过）
+- **原生库**：LWJGL 3.4.3（含 Android 输入桥）、SDL3、shaderc、SPIRV-Cross、FreeType、
+  OpenAL Soft（Oboe/OpenSL）、jemalloc、JNA dispatch
+- **Java 侧补丁**：LWJGL 的 `lwjgl-sdl` / `lwjgl-glfw` 的 Android 钩子
+- **打包**：目录树 + zip + 发布用 manifest + SHA256SUMS，启动器直接取
+
+前身是两个仓库（`BuildJRE4Android` 与 `BuildNatives4Android`），这里合并成一个：
+两边的 git 历史都保留在 `jre/` 与 `natives/` 前缀下，旧路径对照见
+[`docs/PORTING-MAP.md`](docs/PORTING-MAP.md)。
+
+```
+make                 # JRE + 原生库 + 合并打包（约 1 小时 / 4 核，JRE 占大头）
+make natives         # 只编原生库并打包（约 15 分钟）
+make jre             # 只编 JRE 并打包（约 50 分钟）
+make package         # 只打包（复用 build/ 里的产物）
+make test-apk        # 用编好的 JRE 打 demo APK（真机跑 58 项检查）
+make versions        # 打印最终生效的版本与工具链
+```
+
+## 依赖
+
+| 项 | 要求 |
+|---|---|
+| 系统 | Linux x86_64（macOS 也能跑原生库那半边；JRE 那半边按 Linux 验证过） |
+| 工具 | `git` `curl` `make` `cmake` `python3` `zip` `unzip` `sha256sum` `nproc` |
+| 构建期 JDK | 需要支持 `javac --release 8`；`scripts/env.sh` 会自动挑（`BUILD_JDK` 可覆盖） |
+| 原生库 NDK | **r30**，放 `$HOME/android-ndk-r30` 或 `export NATIVES_NDK=...` |
+| JRE NDK | **r28**，默认自动下载到 `work/jre/android-ndk-r28`（`export JRE_NDK=...` 可复用现成的） |
+| Boot JDK | Temurin **27.0.1.1+4**，`build-jre.sh` 自动下载到 `work/jre/` |
+| JRE 源码 | `openjdk/jdk` 的 tag **`jdk-28+28`**（`OPENJDK_REF` 可改；上游 master 已是 29-internal） |
+| 系统包（JRE 那半边） | `autoconf python3 zip unzip systemtap-sdt-dev libxtst-dev libasound2-dev libelf-dev libfontconfig1-dev libx11-dev libxext-dev libxrandr-dev libxrender-dev libxt-dev` |
+
+版本只有一处真源：[`config/versions.env`](config/versions.env)。改版本改那里。
+
+## 产物
+
+```text
+dist/
+├── tessera-runtime-<date>-arm64-v8a/          完整运行时（启动器用这一份）
+│   ├── jre/                                   lib/ conf/ legal/ release（无 bin/）
+│   ├── lwjgl/3.4.3/
+│   │   ├── lwjgl*.jar                         12 个模块 + Android 补丁类
+│   │   └── natives/arm64-v8a/                 liblwjgl*.so + libfreetype.so
+│   ├── native/arm64-v8a/                      libSDL3 libshaderc libspirv-cross
+│   │                                          libopenal libjemalloc libc++_shared
+│   ├── jna/5.17.0/libjnidispatch.so
+│   ├── licenses/
+│   ├── manifest.json                          每个文件的 sha256/size
+│   └── SHA256SUMS
+├── tessera-runtime-<date>-arm64-v8a.zip
+├── tessera-runtime-manifest.json              发布清单：files.zip.{name,sha256,size}
+├── tessera-natives-3.4.3-arm64-v8a.zip        `make package` 的 natives 模式
+├── tessera-jre-<date>-arm64-v8a.zip           `make package` 的 jre 模式
+└── SHA256SUMS
+```
+
+启动器取包的顺序：先读 `tessera-runtime-manifest.json`，比对 `files.zip.sha256`，再下 zip。
+
+```text
+https://github.com/Aotium/BuildRuntime4Android/releases/latest/download/tessera-runtime-manifest.json
+```
+
+安装约束（都在 manifest 的 `install` 里）：
+
+- JRE 解到 `files/jre`，`targetSdk ≥ 34` 时**必须把每个文件设为只读**后再 `dlopen`
+  （Android 14 起的动态代码加载要求）。
+- `dlopen` 顺序：先 `libc++_shared.so`，再 `lib/server/libjvm.so`，其余 `.so` 互相依赖，
+  用"多轮重试"最稳。
+- OpenAL：`ALSOFT_DRIVERS=opensl` 是默认推荐；`oboe` 需先过路由切换测试。
+- 所有 native 的 `LOAD` 段都是 16 KB page 对齐（`-Wl,-z,max-page-size=16384`）。
+
+## 目录
+
+```text
+config/versions.env       版本与目标的唯一真源
+scripts/
+  env.sh                  统一环境（路径、NDK、构建期 JDK）——所有脚本 source 它
+  build-all.sh            一条命令的入口（all | natives | jre | package）
+  build-jre.sh            JRE 流程（deps → libs → jdk → image → pack）
+  build-natives.sh        原生库流程
+  stage-jre.sh            JRE tar.xz → build/jre/stage（启动器可直接解压的镜像）
+  package.sh              打包（full | natives | jre）
+jre/                      JRE recipe：JDK 28 补丁、set_devkit_path.sh、各步骤脚本
+natives/                  原生库 recipe：LWJGL/SDL3/shaderc/SPIRV-Cross/FreeType/OpenAL/jemalloc/JNA
+java/                     游戏侧 CallbackBridge（打进 lwjgl-glfw.jar）
+test/jvmtest/             demo APK：dlopen + CreateJavaVM + 58 项检查（无 Gradle）
+tools/probe/              设备图形能力探测（vkcheck.py / glprobe.c / mgprobe.c）
+docs/                     构建记录、设备探测、渲染器矩阵、迁移对照
+releases/SHA256SUMS       历史发布产物的哈希（二进制不入库）
+work/  build/  dist/      工作区与产物（git 忽略）
+```
+
+## 关键结论（细节见 `docs/`）
+
+JRE 侧（`docs/BUILD-LOG.md`、`test/jvmtest/REPORT.md`）：
+
+1. **补丁 rebase 很便宜**：FCL 的 JDK 25 补丁 52 个文件里 43 个在 28 上原样通过，
+   真正新写的只有 3 处（bionic 的 C 函数没有 `noexcept`、`dlvsym` 的 API 门限、
+   `net_util_md.c` 的半截 `#if`）。最终补丁 2097 行 / 46 文件。
+2. **API 28 是硬下限**：JDK 28 的 `ProcessImpl` 无条件编 `posix_spawn`，
+   而 bionic 的 `posix_spawn` 家族自 API 28 才有。
+3. **`java.desktop` 是硬依赖**：MC 26.x 的 `client/sounds`、`blaze3d/audio` 引用
+   `javax.sound.sampled.AudioFormat`，而平台模块的包不能被 classpath stub 顶替。
+   所以只有 `full` / `safe` 两档，`safe` 是目标产物（117 MB 解包 / 24 MB 下载）。
+4. **ZGC 要 `-XX:-UseNUMA`**：否则 NUMA 钩子调 `set_mempolicy`（arm64 syscall 236），
+   被 seccomp 以 SIGSYS 杀掉。
+5. **AOT 是三段式**：`-XX:AOTCacheOutput=X` 只写 `X.config`；还要
+   `-XX:AOTMode=create -XX:AOTConfiguration=X.config -XX:AOTCache=X` 生成 `.aot`；
+   再 `-XX:AOTCache=X` 回放。record 与 create 都要独占进程。到 `main` 251–265 ms → 80–111 ms。
+
+原生库侧：
+
+6. **`liblwjgl.so` 静态链 libffi 3.8.0**（与 3.4.3 自带头匹配），jemalloc **必须 ≥ 5.4.0**
+   （5.3.x 缺 `je_free_sized`）。
+7. **LWJGL 的 Android 钩子**只动三个位置：`SDLInit.SDL_Init` 通知启动器、
+   `SDL_SetWindowRelativeMouseMode` 转发 grab 状态、`SDL_GetDisplayName` 返回稳定标签。
+   官方 jar 其余字节不变。
+8. **MTE 风险**：GrapheneOS/Android 17 可能给 native 指针打 tag，LWJGL 3.4.3 + Java 28
+   走 FFM 读字符串会拒绝这类指针。启动器需 `android:memtagMode="off"`。
+
+图形不是 JVM 问题：MC 26.x 的 Vulkan 后端要 Vulkan 1.2 + 5 扩展 + 9 feature（含
+`VK_KHR_push_descriptor`），Mali 一族普遍缺；但 MC 的 GL 后端只要 GL 3.3 core，
+MobileGlues 能在 GLES 3.2 上给出 3.3/4.0/4.6。设备路由与实测见
+`docs/DEVICE-PROBE.md`、`docs/RENDERER-MATRIX.md`。
+
+## 单独跑某一步
+
+```sh
+# 原生库：指哪打哪
+./natives/build-lwjgl.sh        # 只重建 liblwjgl*.so（源码缓存在 work/natives/）
+./natives/build-openal.sh
+./natives/stage.sh              # 重新暂存 build/natives/stage
+
+# JRE：按步骤
+JRE_STEPS=image,pack ./scripts/build-jre.sh    # 只重做 jlink 镜像 + 打包
+JRE_PROFILE=full ./scripts/build-jre.sh        # 换 profile
+JRE_TAR=work/jre/jre28-arm64-20260101-release.tar.xz ./scripts/stage-jre.sh
+
+# 打包模式
+./scripts/package.sh natives    # 只出原生库包
+./scripts/package.sh jre        # 只出 JRE 包
+```
+
+## 范围
+
+- 只做 **arm64-v8a**，不做 x86_64、不做模拟器。
+- 只覆盖 **MC 26.x**（Vulkan/SDL3）。1.0–1.5.2 的 applet/AWT 路径不在范围内。
+- `libfcl.so` / `libpojavexec.so` 是宿主启动器的 JNI 库，不在本仓库构建。
+
+## 许可
+
+- 本仓库 GPL-3.0-or-later（见 `LICENSE`）。JRE recipe 衍生自
+  [FCL-Team/Android-OpenJDK-Build](https://github.com/FCL-Team/Android-OpenJDK-Build)（GPL-3.0）。
+- 产出的 JRE 是 OpenJDK 的构建（GPL-2.0-with-Classpath-exception），分发时需提供
+  对应源码与补丁（`jre/patches/`）。
+- 随包的原生组件保留各自许可证，打包时会复制到 `dist/**/licenses/`。
+- 二进制不入库，只在 `releases/SHA256SUMS` 记录哈希。

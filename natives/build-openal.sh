@@ -10,7 +10,7 @@ mkdir -p "$WORK" "$NATIVE_DIR"
 SRC="$WORK/openal"
 BUILD_DIR="$WORK/openal-build"
 OBOE_SRC="$WORK/oboe"
-clone_if_missing https://github.com/kcat/openal-soft.git "openal-soft-$OPENAL_VERSION" "$SRC"
+clone_if_missing https://github.com/kcat/openal-soft.git "$OPENAL_VERSION" "$SRC"
 clone_if_missing https://github.com/google/oboe.git "$OBOE_VERSION" "$OBOE_SRC"
 
 # OpenAL sets CMAKE_CXX_VISIBILITY_PRESET=hidden globally. Oboe as a shared

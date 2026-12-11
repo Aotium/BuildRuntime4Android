@@ -3,9 +3,11 @@ set -e
 . set_devkit_path.sh
 
 unset AR AS CC CXX LD OBJCOPY RANLIB STRIP CPPFLAGS LDFLAGS
-git clone --depth 1 https://github.com/termux/termux-elf-cleaner || true
+if [ ! -d termux-elf-cleaner ]; then
+  git clone --depth 1 https://github.com/termux/termux-elf-cleaner
+fi
 cd termux-elf-cleaner
-mkdir build
+mkdir -p build
 cd build
 export CFLAGS=-D__ANDROID_API__=${API}
 cmake ..
