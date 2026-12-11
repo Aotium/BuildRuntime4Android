@@ -26,6 +26,10 @@ __pycache__/
 target/
 node_modules/
 
+# ---- release workflow 的临时产物 -------------------------------------------
+/release-assets/
+/notes.md
+
 # ---- demo APK 的构建目录 ---------------------------------------------------
 /test/jvmtest/assets/
 /test/jvmtest/build/

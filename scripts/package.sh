@@ -178,6 +178,7 @@ release = {
     'api': inner['api'],
     'ndk': inner['ndk'],
     'components': inner['components'],
+    'jre': inner.get('jre'),
     'layout': inner['layout'],
     'install': inner['install'],
     'files': {

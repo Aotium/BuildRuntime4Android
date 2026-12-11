@@ -73,11 +73,24 @@ dist/
 └── SHA256SUMS
 ```
 
-启动器取包的顺序：先读 `tessera-runtime-manifest.json`，比对 `files.zip.sha256`，再下 zip。
+### Release 里的资产名是固定的
+
+打 tag（`v*`）会触发 [`release.yml`](.github/workflows/release.yml)：并行从零编 JRE 与原生库，
+合成一份运行时，然后发 Release。启动器按固定名字索引，不需要猜日期：
 
 ```text
-https://github.com/Aotium/BuildRuntime4Android/releases/latest/download/tessera-runtime-manifest.json
+https://github.com/Aotium/BuildRuntime4Android/releases/latest/download/runtime.zip
+https://github.com/Aotium/BuildRuntime4Android/releases/latest/download/sha256sum
+https://github.com/Aotium/BuildRuntime4Android/releases/latest/download/manifest.json
 ```
+
+| 资产 | 内容 |
+|---|---|
+| `runtime.zip` | 完整运行时（就是上面 `dist/tessera-runtime-<date>-arm64-v8a/` 的内容） |
+| `sha256sum` | `sha256sum runtime.zip` 的原样输出，两列：`<hex>  runtime.zip` |
+| `manifest.json` | 版本、`min_sdk`、`jre` 档位、每个文件的 sha256/size、安装说明 |
+
+启动器的取包顺序：`sha256sum` → 下 `runtime.zip` → 校验 → 解压；需要更多元数据再读 `manifest.json`。
 
 安装约束（都在 manifest 的 `install` 里）：
 
@@ -151,10 +164,18 @@ MobileGlues 能在 GLES 3.2 上给出 3.3/4.0/4.6。设备路由与实测见
 | `natives.yml` | push 改到 `natives/ java/ scripts/ config/` 或手动 | `make deps` → `make natives`，产物 `natives-dist` | **7–9 分钟**，22 MB 包 |
 | `jre.yml` | push 改到 `jre/ scripts/ config/` 或手动 | `make deps` → `make jre`，产物 `jre-dist`（含 stage + tar.xz） | **32 分钟**，40 MB 包 / 121 MB 解包 |
 | `runtime.yml` | 手动 | 取两次构建的 artifact → 还原 stage → `scripts/package.sh` | **30 秒**，61 MB 包 / 236 文件 |
+| `release.yml` | 打 `v*` tag（或手动给 tag） | 调 `natives.yml` + `jre.yml`（并行）→ 拼包 → 发 Release，资产固定为 `runtime.zip` / `sha256sum` / `manifest.json` | ≈ **35 分钟** |
 
 `runtime.yml` 是"拼包"而不是"再编一遍"：它用 `gh run download` 取 `jre` / `natives`
 **最近一次成功**的产物（也可以显式给 run id），把两个 stage 还原到
 `build/{natives,jre}/stage`，`scripts/package.sh` 看到 stage 已存在就不再触发构建。
+
+发版：
+
+```sh
+git tag v1.0.0 && git push origin v1.0.0      # 触发 release.yml
+gh release view v1.0.0 --json assets          # 看资产
+```
 
 这套 CI 是"从零"的：没有 `actions/cache`，每次都是干净的 `debian:trixie` + 仓库内容 +
 repository 里的脚本；改 `scripts/` 会被当成正常变更重新验证。它已经抓到过两个只在
