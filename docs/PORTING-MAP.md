@@ -7,6 +7,11 @@
 两个仓库的 git 历史都完整保留：分别以 `jre/`、`natives/` 为前缀并入，
 `git log --follow jre/build_jdk.sh` 之类仍能看到原始提交。
 
+> 迁移验证（合并提交之后做过）：`jre/main` 的 11 个提交、`natives/main` 的 5 个提交都在
+> 本仓库历史里；两边共 99 个文件中 79 个 blob 与原文逐字节一致，其余 20 个是本文件下面
+> 列出的有意改动/删除。原仓库 `BuildJRE4Android`（已转到 Aotium 组织）与
+> `BuildNatives4Android` 在迁移完成后即可删除。
+
 ## 路径对照
 
 | 旧位置 | 新位置 |
