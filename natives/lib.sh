@@ -44,11 +44,16 @@ export SDL_VERSION SHADERC_VERSION SPIRV_CROSS_VERSION FREETYPE_VERSION \
 check_ndk() {
     [ -x "$CC" ] || {
         echo "Android NDK clang not found: $CC" >&2
-        echo "把原生库用的 NDK ${NATIVES_NDK_VERSION} 放到 \$HOME/android-ndk-${NATIVES_NDK_VERSION}，" >&2
+        echo "跑 ./scripts/install-deps.sh（会下 NDK ${NATIVES_NDK_VERSION} 到 \$HOME），" >&2
         echo "或 export NATIVES_NDK=/path/to/android-ndk-${NATIVES_NDK_VERSION}" >&2
         exit 1
     }
-    [ -f "$JNI_INCLUDE/jni.h" ] || { echo "JNI headers not found under $JAVA_HOME" >&2; exit 1; }
+}
+
+# 只有用到 JNI 头/ javac 的步骤才需要构建期 JDK
+check_jdk() {
+    require_build_jdk
+    [ -f "$JNI_INCLUDE/jni.h" ] || die "JNI headers not found under $JAVA_HOME"
 }
 
 clone_if_missing() {

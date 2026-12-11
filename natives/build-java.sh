@@ -6,6 +6,7 @@ export LC_ALL=C.UTF-8 LANG=C.UTF-8
 require_tool curl
 require_tool unzip
 require_tool python3
+require_build_jdk
 [ -x "$JAVA_HOME/bin/javac" ] || { echo "javac not found under $JAVA_HOME" >&2; exit 1; }
 JAVAC="$JAVA_HOME/bin/javac"
 JAR="$JAVA_HOME/bin/jar"

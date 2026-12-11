@@ -57,8 +57,9 @@ resolve_build_jdk() {
     local candidates=() c
     [ -n "${BUILD_JDK:-}" ] && candidates+=("$BUILD_JDK")
     [ -n "${JAVA_HOME:-}" ] && candidates+=("$JAVA_HOME")
-    for c in "$HOME"/.sdkman/candidates/java/21*/ "$HOME"/.sdkman/candidates/java/25*/ \
-             "$HOME"/.sdkman/candidates/java/current/ /usr/lib/jvm/*/; do
+    for c in "$WORK"/toolchains/jdk-21*/ "$HOME"/.sdkman/candidates/java/21*/ \
+             "$HOME"/.sdkman/candidates/java/25*/ "$HOME"/.sdkman/candidates/java/current/ \
+             /usr/lib/jvm/*/; do
         [ -d "$c" ] && candidates+=("${c%/}")
     done
     command -v javac >/dev/null 2>&1 && candidates+=("$(dirname "$(dirname "$(command -v javac)")")")
@@ -77,13 +78,16 @@ resolve_build_jdk() {
     return 1
 }
 
-if ! JAVA_HOME="$(resolve_build_jdk)"; then
-    echo "找不到支持 'javac --release 8' 的 JDK。" >&2
-    echo "安装 JDK 21+ 并 export BUILD_JDK=/path/to/jdk（或 JAVA_HOME）后重试。" >&2
-    exit 1
+# 找不到也不在这里退出：install-deps.sh / make deps 需要先能跑起来。
+# 真正用 javac 的步骤会调 require_build_jdk。
+if JAVA_HOME="$(resolve_build_jdk)"; then
+    HAVE_BUILD_JDK=1
+else
+    JAVA_HOME=""
+    HAVE_BUILD_JDK=0
 fi
-JNI_INCLUDE="$JAVA_HOME/include"
-JNI_PLATFORM_INCLUDE="$JAVA_HOME/include/linux"
+JNI_INCLUDE="${JAVA_HOME:+$JAVA_HOME/include}"
+JNI_PLATFORM_INCLUDE="${JAVA_HOME:+$JAVA_HOME/include/linux}"
 
 # ---- 小工具 -------------------------------------------------------------------
 require_tool() {
@@ -93,7 +97,60 @@ require_tool() {
 die() { echo "error: $*" >&2; exit 1; }
 info() { printf '\n== %s\n' "$*" >&2; }
 
+require_build_jdk() {
+    [ "$HAVE_BUILD_JDK" = 1 ] && return 0
+    cat >&2 <<EOF
+error: 找不到支持 'javac --release 8' 的构建期 JDK（LWJGL 的补丁类要按 Java 8 编）。
+
+  ./scripts/install-deps.sh        # 会自动下 Temurin 21 到 work/toolchains/
+  或 export BUILD_JDK=/path/to/jdk21
+EOF
+    exit 1
+}
+
+# ---- 依赖装到位（可选）：下载缺失的 NDK / 构建期 JDK ---------------------------
+# 只在 install-deps.sh 里显式调用；构建脚本不会偷偷下载。
+ensure_natives_ndk() {
+    local ver="$NATIVES_NDK_VERSION"
+    local zip="$WORK/android-ndk-$ver-linux.zip"
+    local clang="$NDK_NATIVES/toolchains/llvm/prebuilt/$HOST_TAG/bin/aarch64-linux-android${NATIVES_API}-clang"
+    [ -x "$clang" ] && return 0
+    [ -n "${NATIVES_NDK:-}" ] && die "NATIVES_NDK=$NATIVES_NDK 不可用（缺 $clang）"
+    mkdir -p "$WORK"
+    [ -f "$zip" ] || curl -fL --retry 3 -o "$zip" \
+        "https://dl.google.com/android/repository/android-ndk-$ver-linux.zip"
+    unzip -q -o "$zip" -d "$HOME"
+    [ -x "$clang" ] || die "NDK 解压后仍找不到 clang：$clang"
+}
+
+ensure_jre_ndk() {
+    local clang="$NDK_JRE/toolchains/llvm/prebuilt/$HOST_TAG/bin/clang"
+    [ -x "$clang" ] && return 0
+    [ -n "${JRE_NDK:-}" ] && die "JRE_NDK=$JRE_NDK 不可用（缺 $clang）"
+    mkdir -p "$JRE_WORK"
+    local zip="$WORK/android-ndk-$JRE_NDK_VERSION-linux.zip"
+    [ -f "$zip" ] || curl -fL --retry 3 -o "$zip" \
+        "https://dl.google.com/android/repository/android-ndk-$JRE_NDK_VERSION-linux.zip"
+    unzip -q -o "$zip" -d "$JRE_WORK"
+}
+
+ensure_build_jdk() {
+    [ "$HAVE_BUILD_JDK" = 1 ] && return 0
+    local dest="$WORK/toolchains"
+    mkdir -p "$dest"
+    curl -fL --retry 3 -o "$dest/temurin21.tar.gz" \
+        'https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse'
+    tar xzf "$dest/temurin21.tar.gz" -C "$dest"
+    rm -f "$dest/temurin21.tar.gz"
+    local first
+    first="$(ls -d "$dest"/jdk-21*/ | head -1)"
+    [ -x "${first}bin/javac" ] || die "Temurin 21 解压后找不到 javac（$dest）"
+    JAVA_HOME="${first%/}"
+    HAVE_BUILD_JDK=1
+    JNI_INCLUDE="$JAVA_HOME/include"
+    JNI_PLATFORM_INCLUDE="$JAVA_HOME/include/linux"
+}
 # 与旧脚本的变量名对齐，避免步骤脚本大改
 export ROOT WORK NATIVES_WORK JRE_WORK BUILD NATIVES_BUILD JRE_BUILD DIST \
        JRE_RECIPE NATIVES_RECIPE JRE_STAGE NATIVES_STAGE JOBS HOST_TAG ABI \
-       NDK_NATIVES NDK_JRE JAVA_HOME JNI_INCLUDE JNI_PLATFORM_INCLUDE
+       NDK_NATIVES NDK_JRE JAVA_HOME JNI_INCLUDE JNI_PLATFORM_INCLUDE HAVE_BUILD_JDK

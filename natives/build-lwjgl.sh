@@ -3,6 +3,7 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
 check_ndk
+check_jdk
 require_tool git
 require_tool curl
 mkdir -p "$WORK" "$NATIVE_DIR"

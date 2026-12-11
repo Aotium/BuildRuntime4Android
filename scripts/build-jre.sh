@@ -88,7 +88,25 @@ if want libs; then
 fi
 
 # ---- jdk ----------------------------------------------------------------------
+jre_preflight() {
+    local missing=()
+    for t in autoconf make cmake; do
+        command -v "$t" >/dev/null 2>&1 || missing+=("$t")
+    done
+    local h
+    for h in /usr/include/X11/Xlib.h /usr/include/fontconfig/fontconfig.h \
+             /usr/include/alsa/asoundlib.h; do
+        [ -f "$h" ] || missing+=("${h#/usr/include/}")
+    done
+    if [ "${#missing[@]}" -ne 0 ]; then
+        echo "缺少 JRE configure 需要的组件：${missing[*]}" >&2
+        echo "跑 ./scripts/install-deps.sh（或 make deps）补齐。" >&2
+        exit 1
+    fi
+}
+
 if want jdk; then
+    jre_preflight
     if [ ! -d openjdk/.git ]; then
         info "jdk: clone openjdk/jdk（master = JDK $JDK_FEATURE）"
         bash ./clone_jdk.sh

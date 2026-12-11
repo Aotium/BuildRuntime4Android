@@ -6,15 +6,10 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
+# NDK 缺失时自动下载（只有默认路径才会下；指定了 NATIVES_NDK 就直接报错）
 if [ ! -x "$NDK_NATIVES/toolchains/llvm/prebuilt/$HOST_TAG/bin/aarch64-linux-android${NATIVES_API}-clang" ]; then
-    cat >&2 <<EOF
-找不到原生库用的 Android NDK：$NDK_NATIVES
-
-  wget https://dl.google.com/android/repository/android-ndk-${NATIVES_NDK_VERSION}-linux.zip
-  unzip android-ndk-${NATIVES_NDK_VERSION}-linux.zip -d "\$HOME"
-  # 或：export NATIVES_NDK=/path/to/android-ndk-${NATIVES_NDK_VERSION}
-EOF
-    exit 1
+    info "原生库 NDK 不在 $NDK_NATIVES，准备下载 $NATIVES_NDK_VERSION"
+    ensure_natives_ndk
 fi
 
 bash "$NATIVES_RECIPE/build-all.sh"

@@ -6,12 +6,14 @@
 #   make jre         只编 JRE 并打包
 #   make package     只打包（用 build/ 里的现有产物）
 #   make test-apk    用编好的 JRE 打 JvmTest demo APK（会跑 dlopen + CreateJavaVM）
+#   make deps        准备构建环境（系统 dev 包 + NDK + 构建期 JDK），一次就够
+#   make deps-check  只体检环境，不安装
 #   make clean       删 build/ dist/（保留源码缓存 work/）
 #   make distclean   连 work/ 一起删（下次重新下载 NDK/JDK/源码）
 # ============================================================================
 SHELL := /bin/bash
 .DEFAULT_GOAL := all
-.PHONY: all runtime jre natives package test-apk clean distclean versions help
+.PHONY: all runtime jre natives package test-apk deps deps-check clean distclean versions help
 
 all: runtime
 
@@ -29,6 +31,12 @@ package:
 
 test-apk:
 	@./test/jvmtest/build.sh
+
+deps:
+	@./scripts/install-deps.sh
+
+deps-check:
+	@./scripts/install-deps.sh --check
 
 clean:
 	rm -rf build dist
@@ -57,4 +65,4 @@ versions:
 	    "libffi           = $$TARGET_LIBFFI_VERSION"
 
 help:
-	@sed -n '2,15p' Makefile
+	@sed -n '2,18p' Makefile

@@ -13,29 +13,43 @@
 两边的 git 历史都保留在 `jre/` 与 `natives/` 前缀下，旧路径对照见
 [`docs/PORTING-MAP.md`](docs/PORTING-MAP.md)。
 
+```sh
+make deps            # 一次性：系统 dev 包 + NDK r30/r28 + 构建期 JDK（已有的跳过）
+make                 # 之后只有这一条：JRE + 原生库 + 合并打包
 ```
-make                 # JRE + 原生库 + 合并打包（约 1 小时 / 4 核，JRE 占大头）
-make natives         # 只编原生库并打包（约 15 分钟）
+
+其余入口（都是一条命令、幂等、可反复跑）：
+
+```
+make                 # 全量：JRE + 原生库 + 合并打包（约 1 小时 / 4 核，JRE 占大头）
+make natives         # 只编原生库并打包（约 10 分钟）
 make jre             # 只编 JRE 并打包（约 50 分钟）
 make package         # 只打包（复用 build/ 里的产物）
 make test-apk        # 用编好的 JRE 打 demo APK（真机跑 58 项检查）
+make deps            # 准备环境：系统 dev 包 + NDK r30/r28 + 构建期 JDK
+make deps-check      # 只体检环境，不安装
 make versions        # 打印最终生效的版本与工具链
 ```
 
+**“一键”的边界**：`make` 自己要的东西（NDK、boot JDK、源码、freetype/cups）都会自己下，
+不需要先手工摆文件；但**系统层的包**（`cmake`、X11/fontconfig/alsa 的 dev 头、`autoconf` …）
+需要 root，所以单独放在 `make deps` 里，跑一次即可，之后才算真正一键。
+
 ## 依赖
 
-| 项 | 要求 |
+| 项 | 要求 / 获取方式 |
 |---|---|
 | 系统 | Linux x86_64（macOS 也能跑原生库那半边；JRE 那半边按 Linux 验证过） |
-| 工具 | `git` `curl` `make` `cmake` `python3` `zip` `unzip` `sha256sum` `nproc` |
-| 构建期 JDK | 需要支持 `javac --release 8`；`scripts/env.sh` 会自动挑（`BUILD_JDK` 可覆盖） |
-| 原生库 NDK | **r30**，放 `$HOME/android-ndk-r30` 或 `export NATIVES_NDK=...` |
-| JRE NDK | **r28**，默认自动下载到 `work/jre/android-ndk-r28`（`export JRE_NDK=...` 可复用现成的） |
+| 工具 | `git` `curl` `make` `cmake` `python3` `zip` `unzip` `sha256sum` `nproc`（`make deps` 装） |
+| 系统 dev 包 | `autoconf`、X11/xtst/render/xext/xt、fontconfig、elf、alsa 头（`make deps` 装） |
+| 构建期 JDK | 需支持 `javac --release 8`；`env.sh` 自动挑选，缺失时 `make deps` 下 Temurin 21 到 `work/toolchains/`（`BUILD_JDK` 可覆盖） |
+| 原生库 NDK | **r30**，缺时自动下载到 `$HOME/android-ndk-r30`（`NATIVES_NDK` 可指定现成的） |
+| JRE NDK | **r28**，缺时自动下载到 `work/jre/android-ndk-r28`（`JRE_NDK` 可指定现成的） |
 | Boot JDK | Temurin **27.0.1.1+4**，`build-jre.sh` 自动下载到 `work/jre/` |
 | JRE 源码 | `openjdk/jdk` 的 tag **`jdk-28+28`**（`OPENJDK_REF` 可改；上游 master 已是 29-internal） |
-| 系统包（JRE 那半边） | `autoconf python3 zip unzip systemtap-sdt-dev libxtst-dev libasound2-dev libelf-dev libfontconfig1-dev libx11-dev libxext-dev libxrandr-dev libxrender-dev libxt-dev` |
 
 版本只有一处真源：[`config/versions.env`](config/versions.env)。改版本改那里。
+`systemtap-sdt-dev` 装不装都行：dtrace probes 已关（`--with-jvm-features=-dtrace`）。
 
 ## 产物
 

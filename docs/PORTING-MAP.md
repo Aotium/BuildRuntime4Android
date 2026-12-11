@@ -57,6 +57,12 @@
 11. **修了 OpenAL 的 clone ref**：原来拉 `openal-soft-1.25.2` 分支（上游不存在，
    空白环境必挂），改成 tag `1.25.2`。
 
+12. **环境也可以一条命令准备**：新增 `scripts/install-deps.sh`（`make deps`）——
+   系统 dev 包 + NDK r30/r28 + 构建期 JDK；`make deps-check` 只体检。
+   `make natives` 在缺 NDK 时会自己下载，不再要求事先摆好 `$HOME/android-ndk-r30`。
+   `scripts/env.sh` 不再因为找不到 JDK 就直接退出（否则 `make deps` 没法自救），
+   改成 `require_build_jdk` 在真正用 javac 的步骤里报错。
+
 ## 没有改动的东西
 
 - JDK 的 Android 补丁（`jre/patches/jdk28_android.diff`、`jdk25u_android.diff`）与
