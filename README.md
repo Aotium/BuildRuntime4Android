@@ -146,14 +146,19 @@ MobileGlues 能在 GLES 3.2 上给出 3.3/4.0/4.6。设备路由与实测见
 
 三个 workflow，全部**不用缓存、从零编译**（`debian:trixie` 容器里跑仓库自己的脚本）：
 
-| workflow | 触发 | 内容 | 大概耗时 |
+| workflow | 触发 | 内容 | 实测 |
 |---|---|---|---|
-| `natives.yml` | push 改到 `natives/ java/ scripts/ config/` 或手动 | `make deps` → `make natives`，产物 `natives-dist` | 10–15 分钟 |
-| `jre.yml` | push 改到 `jre/ scripts/ config/` 或手动 | `make deps` → `make jre`，产物 `jre-dist`（含 stage） | 50–70 分钟 |
-| `runtime.yml` | 手动 | 下载上面两边的 artifact → 还原 stage → `scripts/package.sh` | 1 分钟 |
+| `natives.yml` | push 改到 `natives/ java/ scripts/ config/` 或手动 | `make deps` → `make natives`，产物 `natives-dist` | **7–9 分钟**，22 MB 包 |
+| `jre.yml` | push 改到 `jre/ scripts/ config/` 或手动 | `make deps` → `make jre`，产物 `jre-dist`（含 stage + tar.xz） | **32 分钟**，40 MB 包 / 121 MB 解包 |
+| `runtime.yml` | 手动 | 取两次构建的 artifact → 还原 stage → `scripts/package.sh` | **30 秒**，61 MB 包 / 236 文件 |
 
-`runtime.yml` 是"拼包"而不是"再编一遍"：两个 stage 从 artifact 还原到
-`build/{natives,jre}/stage`，`scripts/package.sh` 看到 stage 已存在就不会触发重新构建。
+`runtime.yml` 是"拼包"而不是"再编一遍"：它用 `gh run download` 取 `jre` / `natives`
+**最近一次成功**的产物（也可以显式给 run id），把两个 stage 还原到
+`build/{natives,jre}/stage`，`scripts/package.sh` 看到 stage 已存在就不再触发构建。
+
+这套 CI 是"从零"的：没有 `actions/cache`，每次都是干净的 `debian:trixie` + 仓库内容 +
+repository 里的脚本；改 `scripts/` 会被当成正常变更重新验证。它已经抓到过两个只在
+干净环境里才会暴露的问题（下载 NDK 前没装 `unzip`、JDK configure 需要 `file`/`m4`/`bc`/`cpio`）。
 
 ## 单独跑某一步
 
