@@ -142,6 +142,19 @@ JRE 侧（`docs/BUILD-LOG.md`、`test/jvmtest/REPORT.md`）：
 MobileGlues 能在 GLES 3.2 上给出 3.3/4.0/4.6。设备路由与实测见
 `docs/DEVICE-PROBE.md`、`docs/RENDERER-MATRIX.md`。
 
+## GitHub Actions
+
+三个 workflow，全部**不用缓存、从零编译**（`debian:trixie` 容器里跑仓库自己的脚本）：
+
+| workflow | 触发 | 内容 | 大概耗时 |
+|---|---|---|---|
+| `natives.yml` | push 改到 `natives/ java/ scripts/ config/` 或手动 | `make deps` → `make natives`，产物 `natives-dist` | 10–15 分钟 |
+| `jre.yml` | push 改到 `jre/ scripts/ config/` 或手动 | `make deps` → `make jre`，产物 `jre-dist`（含 stage） | 50–70 分钟 |
+| `runtime.yml` | 手动 | 下载上面两边的 artifact → 还原 stage → `scripts/package.sh` | 1 分钟 |
+
+`runtime.yml` 是"拼包"而不是"再编一遍"：两个 stage 从 artifact 还原到
+`build/{natives,jre}/stage`，`scripts/package.sh` 看到 stage 已存在就不会触发重新构建。
+
 ## 单独跑某一步
 
 ```sh

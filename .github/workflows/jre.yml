@@ -1,0 +1,79 @@
+name: jre
+
+# 从零构建 JRE：Debian trixie 容器 + 仓库脚本，不用任何缓存。
+# 全量 openjdk make images 大约 50–70 分钟（4 核 runner），超时给到 6 小时。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jre/**'
+      - 'scripts/build-jre.sh'
+      - 'scripts/stage-jre.sh'
+      - 'scripts/env.sh'
+      - 'config/**'
+      - '.github/workflows/jre.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jre-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: jre (debian trixie, from zero)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 360
+
+    steps:
+      - name: bootstrap
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl make xz-utils
+
+      - uses: actions/checkout@v4
+
+      - name: disk
+        run: df -h / /tmp
+
+      # 系统 dev 包（X11/fontconfig/alsa/elf …）+ NDK r28 + 构建期 JDK
+      - name: make deps
+        run: make deps
+
+      - name: make deps-check
+        run: make deps-check
+
+      - name: make versions
+        run: make versions
+
+      # deps → libs → jdk(clone+补丁+configure+make images) → image(jlink) → pack
+      - name: make jre
+        run: make jre
+
+      - name: 基本信息
+        run: |
+          cat build/jre/info.json
+          echo
+          unzip -l dist/tessera-jre-*.zip | tail -5
+          cat dist/SHA256SUMS
+
+      # stage 一起上传，合并打包（runtime.yml）时不用重新编 JRE
+      - name: 打包 stage 供合并用
+        run: |
+          mkdir -p artifacts
+          tar -C build/jre -cJf artifacts/jre-stage.tar.xz stage info.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jre-dist
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist/tessera-jre-*.zip
+            dist/tessera-jre-manifest.json
+            artifacts/jre-stage.tar.xz
+            work/jre/jre*-arm64-*.tar.xz

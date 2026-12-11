@@ -1,0 +1,68 @@
+name: runtime
+
+# 把 jre / natives 两个 workflow 的产物合并成一个启动器可直接消费的 runtime 包。
+# 不重新编译：下载两边的 artifact → 还原 stage → scripts/package.sh。
+
+# 手动触发：先在 Actions 里跑过 jre 与 natives，再点这个把两份产物合成一个 runtime 包。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package:
+    name: package runtime (debian trixie)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 60
+
+    steps:
+      - name: bootstrap
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl \
+            python3 zip unzip xz-utils
+
+      - uses: actions/checkout@v4
+
+      - name: 下载两边的产物
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*-dist'
+          path: artifacts
+          merge-multiple: true
+
+      - name: disk / 文件
+        run: |
+          df -h /
+          ls -lh artifacts
+
+      - name: 还原 stage
+        run: |
+          mkdir -p build/natives build/jre dist
+          tar -C build/natives -xJf artifacts/natives-stage.tar.xz
+          tar -C build/jre     -xJf artifacts/jre-stage.tar.xz
+          ls build/natives/stage build/jre/stage
+
+      # 两个 stage 都在，package.sh 不会触发重新构建
+      - name: package
+        run: ./scripts/package.sh
+
+      - name: 校验
+        run: |
+          cat dist/tessera-runtime-manifest.json
+          echo
+          (cd dist && sha256sum -c SHA256SUMS)
+          unzip -l dist/tessera-runtime-*.zip | tail -12
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-dist
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            dist/tessera-runtime-*.zip
+            dist/tessera-runtime-manifest.json
+            dist/SHA256SUMS

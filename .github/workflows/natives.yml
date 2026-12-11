@@ -1,0 +1,77 @@
+name: natives
+
+# 从零构建原生库：Debian trixie 容器 + 仓库脚本，不用任何缓存。
+# 只跑 natives/ 相关的东西，约 10–15 分钟。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'natives/**'
+      - 'java/**'
+      - 'scripts/**'
+      - 'config/**'
+      - '.github/workflows/natives.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: natives-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: natives (debian trixie, from zero)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 180
+
+    steps:
+      # 容器里连 git 都没有，先装最小引导工具，才能 checkout
+      - name: bootstrap
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl make xz-utils
+
+      - uses: actions/checkout@v4
+
+      - name: disk
+        run: df -h / /tmp
+
+      # make deps = 系统 dev 包 + NDK r30 + 构建期 JDK（缺什么下什么，有就跳过）
+      - name: make deps
+        run: make deps
+
+      - name: make deps-check
+        run: make deps-check
+
+      - name: make versions
+        run: make versions
+
+      - name: make natives
+        run: make natives
+
+      - name: 产物
+        run: |
+          cat dist/tessera-natives-manifest.json
+          echo
+          cat dist/SHA256SUMS
+          ls -lh dist/*.zip
+
+      # stage 一起上传，合并打包（runtime.yml）时不用重新编原生库
+      - name: 打包 stage 供合并用
+        run: |
+          mkdir -p artifacts
+          tar -C build/natives -cJf artifacts/natives-stage.tar.xz stage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natives-dist
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist/tessera-natives-*.zip
+            dist/tessera-natives-manifest.json
+            artifacts/natives-stage.tar.xz
