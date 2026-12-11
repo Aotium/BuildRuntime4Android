@@ -144,5 +144,12 @@ jobs:
               --title "Tessera runtime $TAG" --notes-file notes.md --latest
           fi
           echo
-          gh release view "$TAG" --repo "$REPO" --json tagName,isLatest,assets \
-            --jq '"\(.tagName) latest=\(.isLatest)", (.assets[] | "  \(.name)  \(.size) B  \(.url)")'
+          gh release view "$TAG" --repo "$REPO" --json tagName,isDraft,isPrerelease,assets \
+            --jq '"\(.tagName) draft=\(.isDraft) prerelease=\(.isPrerelease)", (.assets[] | "  \(.name)  \(.size) B")'
+          # 固定名字的 latest 直链，启动器就是按这个取的
+          for a in runtime.zip sha256sum manifest.json; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' -L \
+              "https://github.com/$REPO/releases/latest/download/$a")"
+            echo "  latest/download/$a -> HTTP $code"
+            [ "$code" = 200 ] || exit 1
+          done
