@@ -26,7 +26,7 @@ case "${1:-}" in
     *) die "未知参数 $1（--check）" ;;
 esac
 
-TOOLS=(git curl make cmake python3 zip unzip autoconf sha256sum nproc)
+TOOLS=(git curl make cmake python3 zip unzip autoconf file m4 sha256sum nproc)
 declare -A HEADERS=(
     ["X11"]="/usr/include/X11/Xlib.h"
     ["Xrandr/Xrender/Xext/Xt"]="/usr/include/X11/extensions/Xrandr.h"
@@ -42,6 +42,7 @@ bad()    { report "$1" "✗ $2"; }
 install_system() {
     local -a apt_pkgs=(
         build-essential autoconf python3 python-is-python3 zip unzip cmake pkg-config
+        file m4 bc cpio
         systemtap-sdt-dev libxtst-dev libasound2-dev libelf-dev libfontconfig1-dev
         libx11-dev libxext-dev libxrandr-dev libxrender-dev libxt-dev
     )
@@ -56,14 +57,14 @@ install_system() {
         [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1 && SUDO="sudo"
         info "安装系统依赖（dnf）"
         $SUDO dnf -y install gcc gcc-c++ make cmake git python3 zip unzip autoconf \
-            systemtap-sdt-devel libXtst-devel alsa-lib-devel elfutils-libelf-devel \
+            file m4 bc cpio systemtap-sdt-devel libXtst-devel alsa-lib-devel elfutils-libelf-devel \
             fontconfig-devel libX11-devel libXext-devel libXrandr-devel \
             libXrender-devel libXt-devel
     elif command -v pacman >/dev/null 2>&1; then
         info "安装系统依赖（pacman）"
         sudo pacman -S --needed --noconfirm base-devel cmake git python zip unzip \
-            autoconf systemtap alsa-lib libelf fontconfig libx11 libxext libxrandr \
-            libxrender libxtst
+            autoconf file m4 bc cpio systemtap alsa-lib libelf fontconfig libx11 \
+            libxext libxrandr libxrender libxtst
     else
         echo "!! 不认识这个发行版，请手工安装上面标 ✗ 的包。" >&2
         return 1
