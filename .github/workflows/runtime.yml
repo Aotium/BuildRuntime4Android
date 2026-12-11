@@ -1,11 +1,19 @@
 name: runtime
 
-# 把 jre / natives 两个 workflow 的产物合并成一个启动器可直接消费的 runtime 包。
-# 不重新编译：下载两边的 artifact → 还原 stage → scripts/package.sh。
+# 把 jre / natives 两个 workflow 的**最近一次成功**产物合成一个启动器可直接消费的 runtime 包。
+# 不重新编译：下载 artifact → 还原 stage → scripts/package.sh。
+#
+# 手动触发即可；也可以显式指定两次 run 的 id。
 
-# 手动触发：先在 Actions 里跑过 jre 与 natives，再点这个把两份产物合成一个 runtime 包。
 on:
   workflow_dispatch:
+    inputs:
+      jre_run_id:
+        description: 'jre 的 run id（留空=最近一次成功）'
+        required: false
+      natives_run_id:
+        description: 'natives 的 run id（留空=最近一次成功）'
+        required: false
 
 permissions:
   contents: read
@@ -17,34 +25,51 @@ jobs:
     runs-on: ubuntu-latest
     container: debian:trixie
     timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
 
     steps:
       - name: bootstrap
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates curl \
+          apt-get install -y --no-install-recommends git ca-certificates curl gh \
             python3 zip unzip xz-utils
 
       - uses: actions/checkout@v4
 
-      - name: 下载两边的产物
-        uses: actions/download-artifact@v4
-        with:
-          pattern: '*-dist'
-          path: artifacts
-          merge-multiple: true
-
-      - name: disk / 文件
+      - name: 取最近一次成功的 jre / natives
         run: |
-          df -h /
-          ls -lh artifacts
+          set -euo pipefail
+          pick() {   # pick <workflow.yml> <显式 run id> <artifact 名> <目录>
+            local wf="$1" id="$2" name="$3" dir="$4"
+            if [ -z "$id" ]; then
+              id="$(gh run list --repo "$REPO" --workflow "$wf" --status success \
+                      --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+            fi
+            [ -n "$id" ] || { echo "找不到 $wf 的成功运行" >&2; exit 1; }
+            echo "$wf -> run $id"
+            mkdir -p "$dir"
+            gh run download "$id" --repo "$REPO" --name "$name" --dir "$dir"
+            # 留个记录，方便回查这次的产物来自哪两次构建
+            echo "$id" > "$dir/run-id.txt"
+          }
+          pick jre.yml "${{ inputs.jre_run_id }}" jre-dist artifacts/jre
+          pick natives.yml "${{ inputs.natives_run_id }}" natives-dist artifacts/natives
+          echo
+          find artifacts -maxdepth 2 -type f | sort
 
       - name: 还原 stage
         run: |
-          mkdir -p build/natives build/jre dist
-          tar -C build/natives -xJf artifacts/natives-stage.tar.xz
-          tar -C build/jre     -xJf artifacts/jre-stage.tar.xz
-          ls build/natives/stage build/jre/stage
+          set -euo pipefail
+          JRE_TAR="$(find artifacts/jre -name 'jre-stage.tar.xz' | head -1)"
+          NATIVE_TAR="$(find artifacts/natives -name 'natives-stage.tar.xz' | head -1)"
+          [ -n "$JRE_TAR" ] && [ -n "$NATIVE_TAR" ] || { echo '缺 stage 包' >&2; exit 1; }
+          mkdir -p build/jre build/natives
+          tar -C build/jre -xJf "$JRE_TAR"
+          tar -C build/natives -xJf "$NATIVE_TAR"
+          ls build/jre build/natives
+          cat build/jre/info.json
 
       # 两个 stage 都在，package.sh 不会触发重新构建
       - name: package
@@ -52,6 +77,7 @@ jobs:
 
       - name: 校验
         run: |
+          set -euo pipefail
           cat dist/tessera-runtime-manifest.json
           echo
           (cd dist && sha256sum -c SHA256SUMS)
